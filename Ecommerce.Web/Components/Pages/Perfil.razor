@@ -1,0 +1,163 @@
+@page "/perfil"
+@inject PerfilApiService PerfilService
+
+<PageTitle>Mi perfil</PageTitle>
+
+<AuthorizeView Context="auth">
+    <Authorized>
+        <h1 class="h3 mb-3">Mi perfil</h1>
+        <MensajeError Mensaje="@error" />
+        <MensajeOk Mensaje="@ok" />
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-5">
+                <h2 class="h5">Mis datos</h2>
+                @if (perfil != null)
+                {
+                    <EditForm Model="perfil" OnValidSubmit="GuardarPerfil">
+                        <DataAnnotationsValidator />
+                        <div class="mb-2">
+                            <label class="form-label">Email</label>
+                            <input class="form-control" value="@perfil.Email" disabled />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Nombre</label>
+                            <InputText class="form-control" @bind-Value="perfil.Nombre" />
+                            <ValidationMessage For="() => perfil.Nombre" class="text-danger" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Apellido</label>
+                            <InputText class="form-control" @bind-Value="perfil.Apellido" />
+                            <ValidationMessage For="() => perfil.Apellido" class="text-danger" />
+                        </div>
+                        <button class="btn btn-primary">Guardar datos</button>
+                    </EditForm>
+                }
+            </div>
+
+            <div class="col-12 col-lg-7">
+                <h2 class="h5">Direcciones de envío</h2>
+                @if (direcciones != null)
+                {
+                    @if (direcciones.Count == 0)
+                    {
+                        <p class="text-muted">Todavía no agregaste direcciones.</p>
+                    }
+                    <ul class="list-group mb-3">
+                        @foreach (var d in direcciones)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                                <span>@d.Texto</span>
+                                <span class="text-nowrap">
+                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => Editar(d)">Editar</button>
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Eliminar(d)">Borrar</button>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <div class="card">
+                    <div class="card-body">
+                        <h3 class="h6">@(direccion.Id == 0 ? "Nueva dirección" : "Editar dirección")</h3>
+                        <EditForm Model="direccion" OnValidSubmit="GuardarDireccion">
+                            <DataAnnotationsValidator />
+                            <div class="row g-2">
+                                <div class="col-8">
+                                    <InputText class="form-control" placeholder="Calle" @bind-Value="direccion.Calle" />
+                                    <ValidationMessage For="() => direccion.Calle" class="text-danger" />
+                                </div>
+                                <div class="col-4">
+                                    <InputText class="form-control" placeholder="Número" @bind-Value="direccion.Numero" />
+                                    <ValidationMessage For="() => direccion.Numero" class="text-danger" />
+                                </div>
+                                <div class="col-sm-5">
+                                    <InputText class="form-control" placeholder="Ciudad" @bind-Value="direccion.Ciudad" />
+                                    <ValidationMessage For="() => direccion.Ciudad" class="text-danger" />
+                                </div>
+                                <div class="col-sm-4">
+                                    <InputText class="form-control" placeholder="Departamento" @bind-Value="direccion.Departamento" />
+                                    <ValidationMessage For="() => direccion.Departamento" class="text-danger" />
+                                </div>
+                                <div class="col-sm-3">
+                                    <InputText class="form-control" placeholder="C. postal" @bind-Value="direccion.CodigoPostal" />
+                                    <ValidationMessage For="() => direccion.CodigoPostal" class="text-danger" />
+                                </div>
+                            </div>
+                            <div class="mt-3 d-flex gap-2">
+                                <button class="btn btn-primary">Guardar dirección</button>
+                                @if (direccion.Id != 0)
+                                {
+                                    <button type="button" class="btn btn-secondary" @onclick="() => direccion = new()">Cancelar</button>
+                                }
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <div class="alert alert-warning">Tenés que <a href="login">iniciar sesión</a> para ver tu perfil.</div>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private PerfilDto? perfil;
+    private List<DireccionDto>? direcciones;
+    private DireccionDto direccion = new();
+    private string? error, ok;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            perfil = await PerfilService.ObtenerAsync();
+            direcciones = await PerfilService.ListarDireccionesAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private Task GuardarPerfil() =>
+        EjecutarAsync(() => PerfilService.EditarAsync(perfil!), "Datos guardados.");
+
+    private async Task GuardarDireccion()
+    {
+        var esNueva = direccion.Id == 0;
+        var guardado = await EjecutarAsync(
+            () => esNueva ? PerfilService.CrearDireccionAsync(direccion) : PerfilService.EditarDireccionAsync(direccion),
+            esNueva ? "Dirección agregada." : "Dirección actualizada.");
+        if (guardado)
+            direccion = new();
+    }
+
+    // Se edita una copia para no cambiar la lista hasta guardar
+    private void Editar(DireccionDto d) => direccion = new DireccionDto
+    {
+        Id = d.Id, Calle = d.Calle, Numero = d.Numero, Ciudad = d.Ciudad,
+        Departamento = d.Departamento, CodigoPostal = d.CodigoPostal
+    };
+
+    private Task Eliminar(DireccionDto d) =>
+        EjecutarAsync(() => PerfilService.EliminarDireccionAsync(d.Id), "Dirección borrada.");
+
+    private async Task<bool> EjecutarAsync(Func<Task> accion, string mensajeOk)
+    {
+        error = ok = null;
+        try
+        {
+            await accion();
+            ok = mensajeOk;
+            direcciones = await PerfilService.ListarDireccionesAsync();
+            return true;
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+}

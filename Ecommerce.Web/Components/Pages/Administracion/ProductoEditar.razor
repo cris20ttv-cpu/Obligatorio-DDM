@@ -1,0 +1,196 @@
+@page "/admin/productos/nuevo"
+@page "/admin/productos/{Id:int}"
+@inject ProductoApiService Productos
+@inject CategoriaApiService Categorias
+@inject NavigationManager Nav
+
+<PageTitle>@(EsNuevo ? "Nuevo producto" : "Editar producto")</PageTitle>
+
+<RequiereRol Rol="Admin">
+    <a href="admin/productos" class="d-inline-block mb-3">&larr; Volver a productos</a>
+    <h1 class="h3 mb-3">@(EsNuevo ? "Nuevo producto" : "Editar producto")</h1>
+
+    <MensajeError Mensaje="@error" />
+    <MensajeOk Mensaje="@ok" />
+
+    @if (cargado)
+    {
+        <div class="row g-4">
+            <div class="col-12 col-lg-8">
+                <EditForm Model="modelo" OnValidSubmit="Guardar">
+                    <DataAnnotationsValidator />
+                    <div class="row g-3">
+                        <div class="col-sm-4">
+                            <label class="form-label">SKU</label>
+                            <InputText class="form-control" @bind-Value="modelo.Sku" />
+                            <ValidationMessage For="() => modelo.Sku" class="text-danger" />
+                        </div>
+                        <div class="col-sm-8">
+                            <label class="form-label">Nombre</label>
+                            <InputText class="form-control" @bind-Value="modelo.Nombre" />
+                            <ValidationMessage For="() => modelo.Nombre" class="text-danger" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Descripción</label>
+                            <InputTextArea class="form-control" rows="3" @bind-Value="modelo.Descripcion" />
+                            <ValidationMessage For="() => modelo.Descripcion" class="text-danger" />
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label">Precio</label>
+                            <InputNumber class="form-control" @bind-Value="modelo.Precio" />
+                            <ValidationMessage For="() => modelo.Precio" class="text-danger" />
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label">Categoría</label>
+                            <InputSelect class="form-select" @bind-Value="modelo.CategoriaId">
+                                <option value="0">Elegir...</option>
+                                @foreach (var c in categorias)
+                                {
+                                    <option value="@c.Id">@c.Nombre</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => modelo.CategoriaId" class="text-danger" />
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label">@(EsNuevo ? "Stock inicial" : "Stock actual")</label>
+                            @if (EsNuevo)
+                            {
+                                <InputNumber class="form-control" @bind-Value="modelo.StockInicial" />
+                                <ValidationMessage For="() => modelo.StockInicial" class="text-danger" />
+                            }
+                            else
+                            {
+                                <input class="form-control" value="@stockActual" disabled />
+                                <div class="form-text">Se modifica con movimientos de stock.</div>
+                            }
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <InputCheckbox class="form-check-input" id="activo" @bind-Value="modelo.Activo" />
+                                <label class="form-check-label" for="activo">Activo (se puede comprar)</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Imagen (JPG, PNG o WEBP, hasta 2 MB)</label>
+                            <InputFile class="form-control" accept=".jpg,.jpeg,.png,.webp" OnChange="ElegirImagen" />
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button class="btn btn-primary" disabled="@enviando">Guardar</button>
+                        @if (!EsNuevo && modelo.Activo)
+                        {
+                            <button type="button" class="btn btn-outline-danger" disabled="@enviando" @onclick="Desactivar">Dar de baja</button>
+                        }
+                    </div>
+                </EditForm>
+            </div>
+            <div class="col-12 col-lg-4">
+                <ImagenProducto Ruta="@imagenActual" Alt="@modelo.Nombre" Clase="img-fluid rounded border" />
+            </div>
+        </div>
+
+        @if (!EsNuevo)
+        {
+            <StockProducto ProductoId="Id!.Value" AlCambiar="ActualizarStock" />
+        }
+    }
+</RequiereRol>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private bool EsNuevo => Id == null;
+    private ProductoGuardarModel modelo = new();
+    private List<CategoriaDto> categorias = new();
+    private IBrowserFile? imagen;
+    private string? imagenActual;
+    private int stockActual;
+    private string? error, ok;
+    private bool cargado, enviando;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            categorias = await Categorias.ListarAsync();
+            if (!EsNuevo)
+            {
+                var p = await Productos.ObtenerAsync(Id!.Value, admin: true);
+                modelo = new ProductoGuardarModel
+                {
+                    Sku = p.Sku, Nombre = p.Nombre, Descripcion = p.Descripcion,
+                    Precio = p.Precio, CategoriaId = p.CategoriaId, Activo = p.Activo
+                };
+                imagenActual = p.ImagenUrl;
+                stockActual = p.Stock;
+            }
+            cargado = true;
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private void ElegirImagen(InputFileChangeEventArgs e)
+    {
+        error = null;
+        imagen = e.File;
+        if (imagen.Size > ProductoApiService.TamanioMaximoImagen)
+        {
+            error = "La imagen debe pesar menos de 2 MB.";
+            imagen = null;
+        }
+    }
+
+    private async Task Guardar()
+    {
+        error = ok = null;
+        enviando = true;
+        try
+        {
+            var id = Id ?? (await Productos.CrearAsync(modelo)).Id;
+            if (!EsNuevo)
+                await Productos.EditarAsync(id, modelo);
+            if (imagen != null)
+                await Productos.SubirImagenAsync(id, imagen);
+
+            if (EsNuevo)
+                Nav.NavigateTo($"admin/productos/{id}");   // queda en modo edición
+            else
+            {
+                ok = "Producto guardado.";
+                await OnParametersSetAsync();
+            }
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+
+    // Después de un movimiento se vuelve a leer el stock del producto
+    private async Task ActualizarStock()
+    {
+        stockActual = (await Productos.ObtenerAsync(Id!.Value, admin: true)).Stock;
+    }
+
+    private async Task Desactivar()
+    {
+        error = ok = null;
+        try
+        {
+            await Productos.DesactivarAsync(Id!.Value);
+            ok = "El producto quedó inactivo.";
+            await OnParametersSetAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

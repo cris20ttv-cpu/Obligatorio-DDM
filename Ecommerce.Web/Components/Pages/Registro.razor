@@ -1,0 +1,74 @@
+@page "/registro"
+@inject AuthApiService AuthService
+@inject NavigationManager Nav
+
+<PageTitle>Registrarse</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">Crear cuenta</h1>
+
+        <MensajeError Mensaje="@error" />
+
+        <EditForm Model="modelo" OnValidSubmit="Registrar">
+            <DataAnnotationsValidator />
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label class="form-label">Nombre</label>
+                    <InputText class="form-control" @bind-Value="modelo.Nombre" />
+                    <ValidationMessage For="() => modelo.Nombre" class="text-danger" />
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label class="form-label">Apellido</label>
+                    <InputText class="form-control" @bind-Value="modelo.Apellido" />
+                    <ValidationMessage For="() => modelo.Apellido" class="text-danger" />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <InputText class="form-control" @bind-Value="modelo.Email" />
+                <ValidationMessage For="() => modelo.Email" class="text-danger" />
+            </div>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label class="form-label">Contraseña</label>
+                    <InputText type="password" class="form-control" @bind-Value="modelo.Password" />
+                    <ValidationMessage For="() => modelo.Password" class="text-danger" />
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label class="form-label">Repetir contraseña</label>
+                    <InputText type="password" class="form-control" @bind-Value="modelo.ConfirmarPassword" />
+                    <ValidationMessage For="() => modelo.ConfirmarPassword" class="text-danger" />
+                </div>
+            </div>
+
+            <button class="btn btn-primary w-100" disabled="@enviando">Crear cuenta</button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private RegistroModel modelo = new();
+    private string? error;
+    private bool enviando;
+
+    private async Task Registrar()
+    {
+        error = null;
+        enviando = true;
+        try
+        {
+            await AuthService.RegistrarAsync(modelo);
+            Nav.NavigateTo("");
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+}

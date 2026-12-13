@@ -1,0 +1,116 @@
+@page "/"
+@inject ProductoApiService Productos
+@inject CategoriaApiService Categorias
+
+<PageTitle>Catálogo - Tienda DDA</PageTitle>
+
+<h1 class="h3 mb-3">Catálogo</h1>
+
+<EditForm Model="filtro" OnValidSubmit="Buscar" class="row g-2 mb-4">
+    <DataAnnotationsValidator />
+    <div class="col-12 col-md-4">
+        <InputText class="form-control" placeholder="Buscar por nombre o SKU" @bind-Value="filtro.Texto" />
+    </div>
+    <div class="col-12 col-md-3">
+        <InputSelect class="form-select" @bind-Value="filtro.CategoriaId">
+            <option value="">Todas las categorías</option>
+            @foreach (var c in categorias)
+            {
+                <option value="@c.Id">@c.Nombre</option>
+            }
+        </InputSelect>
+    </div>
+    <div class="col-6 col-md-2">
+        <InputNumber class="form-control" placeholder="Precio mín." @bind-Value="filtro.PrecioMin" />
+        <ValidationMessage For="() => filtro.PrecioMin" class="text-danger" />
+    </div>
+    <div class="col-6 col-md-2">
+        <InputNumber class="form-control" placeholder="Precio máx." @bind-Value="filtro.PrecioMax" />
+        <ValidationMessage For="() => filtro.PrecioMax" class="text-danger" />
+    </div>
+    <div class="col-12 col-md-1 d-grid">
+        <button class="btn btn-primary">Buscar</button>
+    </div>
+</EditForm>
+
+<MensajeError Mensaje="@error" />
+
+@if (pagina == null)
+{
+    <Cargando />
+}
+else if (pagina.Items.Count == 0)
+{
+    <div class="alert alert-secondary">No hay productos que coincidan con la búsqueda.</div>
+}
+else
+{
+    <p class="text-muted small">@pagina.Total producto(s)</p>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+        @foreach (var p in pagina.Items)
+        {
+            <div class="col">
+                <div class="card h-100">
+                    <ImagenProducto Ruta="@p.ImagenUrl" Alt="@p.Nombre" Clase="card-img-top imagen-tarjeta" />
+                    <div class="card-body d-flex flex-column">
+                        <span class="text-muted small">@p.Categoria</span>
+                        <h2 class="h6 card-title">@p.Nombre</h2>
+                        <p class="fw-bold mb-2">@Formato.Precio(p.Precio)</p>
+                        @if (p.Stock == 0)
+                        {
+                            <span class="badge bg-secondary align-self-start mb-2">Sin stock</span>
+                        }
+                        <a href="producto/@p.Id" class="btn btn-outline-primary btn-sm mt-auto">Ver detalle</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+    <Paginacion Pagina="pagina.Pagina" TotalPaginas="pagina.TotalPaginas" AlCambiar="CambiarPagina" />
+}
+
+@code {
+    private FiltroProductos filtro = new();
+    private List<CategoriaDto> categorias = new();
+    private PaginaDto<ProductoDto>? pagina;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            categorias = await Categorias.ListarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        await CargarAsync();
+    }
+
+    private Task Buscar()
+    {
+        filtro.Pagina = 1;
+        return CargarAsync();
+    }
+
+    private Task CambiarPagina(int nueva)
+    {
+        filtro.Pagina = nueva;
+        return CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        error = null;
+        try
+        {
+            pagina = await Productos.ListarAsync(filtro);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            pagina = new();
+        }
+    }
+}

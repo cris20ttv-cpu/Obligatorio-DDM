@@ -1,0 +1,106 @@
+@* Reseñas de un producto y formulario para dejar una (si el cliente puede). *@
+@inject ProductoApiService Productos
+
+<section id="resenas" class="mt-5">
+    <h2 class="h5">
+        Reseñas
+        @if (resenas?.Cantidad > 0)
+        {
+            <span class="text-warning ms-2">@Formato.Estrellas(resenas.Promedio)</span>
+            <span class="text-muted small">@resenas.Promedio.ToString("0.0") (@resenas.Cantidad)</span>
+        }
+    </h2>
+
+    <MensajeError Mensaje="@error" />
+    <MensajeOk Mensaje="@ok" />
+
+    @if (resenas?.PuedeResenar == true)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h3 class="h6">Dejá tu reseña</h3>
+                <EditForm Model="modelo" OnValidSubmit="Enviar">
+                    <DataAnnotationsValidator />
+                    <InputRadioGroup @bind-Value="modelo.Calificacion">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            var valor = i;
+                            <div class="form-check form-check-inline">
+                                <InputRadio class="form-check-input" Value="valor" id="@($"cal{valor}")" />
+                                <label class="form-check-label" for="@($"cal{valor}")">@valor ★</label>
+                            </div>
+                        }
+                    </InputRadioGroup>
+                    <ValidationMessage For="() => modelo.Calificacion" class="text-danger d-block" />
+                    <InputTextArea class="form-control mt-2" rows="3" maxlength="500" placeholder="¿Qué te pareció?" @bind-Value="modelo.Comentario" />
+                    <div class="d-flex justify-content-between">
+                        <ValidationMessage For="() => modelo.Comentario" class="text-danger" />
+                        <span class="text-muted small ms-auto">@(modelo.Comentario?.Length ?? 0)/500</span>
+                    </div>
+                    <button class="btn btn-primary btn-sm mt-2" disabled="@enviando">Publicar reseña</button>
+                </EditForm>
+            </div>
+        </div>
+    }
+
+    @if (resenas != null)
+    {
+        @if (resenas.Cantidad == 0)
+        {
+            <p class="text-muted">Todavía no hay reseñas.</p>
+        }
+        @foreach (var r in resenas.Items)
+        {
+            <div class="border-bottom py-2">
+                <span class="text-warning">@Formato.Estrellas(r.Calificacion)</span>
+                <strong class="ms-2">@r.Usuario</strong>
+                <span class="text-muted small ms-2">@Formato.Fecha(r.Fecha)</span>
+                <p class="mb-0">@r.Comentario</p>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public int ProductoId { get; set; }
+
+    private ResenasProductoDto? resenas;
+    private NuevaResenaModel modelo = new();
+    private string? error, ok;
+    private bool enviando;
+
+    protected override Task OnParametersSetAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            resenas = await Productos.ListarResenasAsync(ProductoId);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Enviar()
+    {
+        error = ok = null;
+        enviando = true;
+        try
+        {
+            await Productos.CrearResenaAsync(ProductoId, modelo);
+            ok = "¡Gracias por tu reseña!";
+            modelo = new();
+            await CargarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+}

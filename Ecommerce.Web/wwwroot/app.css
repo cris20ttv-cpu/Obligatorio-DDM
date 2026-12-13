@@ -1,0 +1,15 @@
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .reload { margin-left: .5rem; }
+
+.validation-message { font-size: .875rem; }
+
+.imagen-tarjeta { height: 180px; object-fit: cover; }
+.imagen-mini { width: 56px; height: 56px; object-fit: cover; }

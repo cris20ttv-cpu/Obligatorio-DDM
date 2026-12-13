@@ -1,0 +1,105 @@
+@page "/producto/{Id:int}"
+@inject ProductoApiService Productos
+@inject CarritoApiService Carrito
+
+<PageTitle>@(producto?.Nombre ?? "Producto")</PageTitle>
+
+<a href="" class="d-inline-block mb-3">&larr; Volver al catálogo</a>
+
+<MensajeError Mensaje="@error" />
+
+@if (producto == null)
+{
+    @if (error == null) { <Cargando /> }
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-12 col-md-5">
+            <ImagenProducto Ruta="@producto.ImagenUrl" Alt="@producto.Nombre" Clase="img-fluid rounded border" />
+        </div>
+        <div class="col-12 col-md-7">
+            <span class="text-muted">@producto.Categoria · SKU @producto.Sku</span>
+            <h1 class="h3">@producto.Nombre</h1>
+            <p class="fs-4 fw-bold">@Formato.Precio(producto.Precio)</p>
+            <p>@producto.Descripcion</p>
+
+            @if (producto.Stock == 0)
+            {
+                <div class="alert alert-secondary">Sin stock por el momento.</div>
+            }
+            else
+            {
+                <p class="text-muted">Stock disponible: @producto.Stock</p>
+
+                <AuthorizeView Roles="Cliente,Admin">
+                    <Authorized>
+                        <div class="d-flex gap-2 align-items-start" style="max-width: 320px">
+                            <input type="number" class="form-control" min="1" max="@producto.Stock" @bind="cantidad" />
+                            <button class="btn btn-primary text-nowrap" disabled="@enviando" @onclick="Agregar">Agregar al carrito</button>
+                        </div>
+                        <MensajeOk Mensaje="@ok" />
+                        @if (ok != null) { <a href="carrito">Ir al carrito</a> }
+                    </Authorized>
+                    <NotAuthorized>
+                        <div class="alert alert-info">
+                            <a href="login?returnUrl=producto/@Id">Iniciá sesión</a> con una cuenta de cliente para comprar.
+                        </div>
+                    </NotAuthorized>
+                </AuthorizeView>
+            }
+        </div>
+    </div>
+
+    <ResenasProducto ProductoId="Id" />
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private ProductoDto? producto;
+    private int cantidad = 1;
+    private string? error, ok;
+    private bool enviando;
+
+    // OnParametersSet: se vuelve a cargar si cambia el Id de la ruta
+    protected override async Task OnParametersSetAsync()
+    {
+        producto = null;
+        error = ok = null;
+        cantidad = 1;
+        try
+        {
+            producto = await Productos.ObtenerAsync(Id);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Agregar()
+    {
+        error = ok = null;
+        if (cantidad < 1 || cantidad > producto!.Stock)
+        {
+            error = $"La cantidad debe estar entre 1 y {producto!.Stock}.";
+            return;
+        }
+
+        enviando = true;
+        try
+        {
+            await Carrito.AgregarAsync(Id, cantidad);
+            ok = $"Agregaste {cantidad} unidad(es) al carrito.";
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+}

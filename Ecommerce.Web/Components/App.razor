@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="stylesheet" href="lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="app.css" />
+    <HeadOutlet @rendermode="modo" />
+</head>
+
+<body>
+    <Routes @rendermode="modo" />
+    <div id="blazor-error-ui" class="alert alert-danger m-0">
+        Ocurrió un error. <a href="" class="reload">Recargar</a>
+    </div>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+
+</html>
+
+@code {
+    // Interactivo en el servidor y sin prerender: así la sesión guardada en el
+    // navegador ya está disponible desde el primer render.
+    private readonly IComponentRenderMode modo = new InteractiveServerRenderMode(prerender: false);
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "Name": "Api + Web",
+    "Projects": [
+      { "Path": "Ecommerce.Api\\Ecommerce.Api.csproj", "Action": "Start" },
+      { "Path": "Ecommerce.Web\\Ecommerce.Web.csproj", "Action": "Start" }
+    ]
+  }
+]

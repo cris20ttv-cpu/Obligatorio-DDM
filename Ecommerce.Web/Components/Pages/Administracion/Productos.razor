@@ -1,0 +1,106 @@
+@page "/admin/productos"
+@inject ProductoApiService ProductosService
+@inject CategoriaApiService Categorias
+
+<PageTitle>Productos - Administración</PageTitle>
+
+<RequiereRol Rol="Admin">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Productos</h1>
+        <a href="admin/productos/nuevo" class="btn btn-success">Nuevo producto</a>
+    </div>
+
+    <EditForm Model="filtro" OnSubmit="Buscar" class="row g-2 mb-3">
+        <div class="col-12 col-md-6">
+            <InputText class="form-control" placeholder="Buscar por nombre o SKU" @bind-Value="filtro.Texto" />
+        </div>
+        <div class="col-8 col-md-4">
+            <InputSelect class="form-select" @bind-Value="filtro.CategoriaId">
+                <option value="">Todas las categorías</option>
+                @foreach (var c in categorias)
+                {
+                    <option value="@c.Id">@c.Nombre</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-4 col-md-2 d-grid"><button class="btn btn-primary">Buscar</button></div>
+    </EditForm>
+
+    <MensajeError Mensaje="@error" />
+
+    @if (pagina == null)
+    {
+        <Cargando />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>SKU</th><th>Nombre</th><th>Categoría</th><th class="text-end">Precio</th><th class="text-end">Stock</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in pagina.Items)
+                    {
+                        <tr>
+                            <td>@p.Sku</td>
+                            <td>@p.Nombre</td>
+                            <td>@p.Categoria</td>
+                            <td class="text-end">@Formato.Precio(p.Precio)</td>
+                            <td class="text-end">@p.Stock</td>
+                            <td>
+                                @if (p.Activo) { <span class="badge bg-success">Activo</span> }
+                                else { <span class="badge bg-secondary">Inactivo</span> }
+                            </td>
+                            <td class="text-end"><a href="admin/productos/@p.Id" class="btn btn-sm btn-outline-primary">Editar</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <Paginacion Pagina="pagina.Pagina" TotalPaginas="pagina.TotalPaginas" AlCambiar="CambiarPagina" />
+    }
+</RequiereRol>
+
+@code {
+    private FiltroProductos filtro = new() { TamanioPagina = 10 };
+    private List<CategoriaDto> categorias = new();
+    private PaginaDto<ProductoDto>? pagina;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            categorias = await Categorias.ListarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        await CargarAsync();
+    }
+
+    private Task Buscar()
+    {
+        filtro.Pagina = 1;
+        return CargarAsync();
+    }
+
+    private Task CambiarPagina(int nueva)
+    {
+        filtro.Pagina = nueva;
+        return CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            pagina = await ProductosService.ListarAsync(filtro, admin: true);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            pagina = new();
+        }
+    }
+}

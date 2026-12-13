@@ -1,0 +1,81 @@
+@page "/admin/pedidos"
+@inject PedidoApiService PedidosService
+
+<PageTitle>Pedidos - Administración</PageTitle>
+
+<RequiereRol Rol="Admin">
+    <h1 class="h3 mb-3">Pedidos</h1>
+
+    <div class="row g-2 mb-3">
+        <div class="col-12 col-md-4">
+            <select class="form-select" @onchange="CambiarEstado">
+                <option value="">Todos los estados</option>
+                @foreach (var e in Enum.GetValues<EstadoPedido>())
+                {
+                    <option value="@((int)e)">@Formato.Estado(e)</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <MensajeError Mensaje="@error" />
+
+    @if (pagina == null)
+    {
+        <Cargando />
+    }
+    else if (pagina.Items.Count == 0)
+    {
+        <div class="alert alert-secondary">No hay pedidos.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Estado</th><th class="text-end">Total</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in pagina.Items)
+                    {
+                        <tr>
+                            <td>#@p.Id</td>
+                            <td>@Formato.FechaHora(p.Fecha)</td>
+                            <td>@p.ClienteEmail</td>
+                            <td><EstadoBadge Estado="p.Estado" /></td>
+                            <td class="text-end">@Formato.Precio(p.Total)</td>
+                            <td class="text-end"><a href="pedidos/@p.Id" class="btn btn-sm btn-outline-primary">Gestionar</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <Paginacion Pagina="pagina.Pagina" TotalPaginas="pagina.TotalPaginas" AlCambiar="CargarAsync" />
+    }
+</RequiereRol>
+
+@code {
+    private EstadoPedido? estado;
+    private PaginaDto<PedidoResumenDto>? pagina;
+    private string? error;
+
+    protected override Task OnInitializedAsync() => CargarAsync(1);
+
+    private Task CambiarEstado(ChangeEventArgs e)
+    {
+        var valor = e.Value?.ToString();
+        estado = string.IsNullOrEmpty(valor) ? null : (EstadoPedido)int.Parse(valor);
+        return CargarAsync(1);
+    }
+
+    private async Task CargarAsync(int numero)
+    {
+        try
+        {
+            pagina = await PedidosService.TodosAsync(estado, numero);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            pagina = new();
+        }
+    }
+}

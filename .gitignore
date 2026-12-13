@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+Ecommerce.Api/wwwroot/imagenes/*
+!Ecommerce.Api/wwwroot/imagenes/.gitkeep
+pruebas/*.log

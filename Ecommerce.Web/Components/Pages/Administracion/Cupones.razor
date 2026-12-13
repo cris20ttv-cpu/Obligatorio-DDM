@@ -1,0 +1,211 @@
+@page "/admin/cupones"
+@inject CuponApiService CuponesService
+
+<PageTitle>Cupones - Administración</PageTitle>
+
+<RequiereRol Rol="Admin">
+    <h1 class="h3 mb-3">Cupones</h1>
+
+    <MensajeError Mensaje="@error" />
+    <MensajeOk Mensaje="@ok" />
+
+    <div class="row g-4">
+        <div class="col-12 col-xl-7">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Código</th><th>Descuento</th><th class="text-end">Mínimo</th><th>Vence</th><th class="text-end">Usos</th><th>Estado</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var c in cupones)
+                        {
+                            <tr>
+                                <td><strong>@c.Codigo</strong></td>
+                                <td>@Formato.Descuento(c.Tipo, c.Valor)</td>
+                                <td class="text-end">@Formato.Precio(c.MontoMinimo)</td>
+                                <td class="@(c.FechaVencimiento < DateTime.Today ? "text-danger" : "")">@Formato.Fecha(c.FechaVencimiento)</td>
+                                <td class="text-end">@c.UsosActuales / @c.UsosMaximos</td>
+                                <td>
+                                    @if (c.Activo) { <span class="badge bg-success">Activo</span> }
+                                    else { <span class="badge bg-secondary">Inactivo</span> }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => VerUsos(c.Id)">Usos</button>
+                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => Editar(c)">Editar</button>
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Eliminar(c.Id)">Borrar</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (detalle != null)
+            {
+                <h2 class="h6 mt-3">Usos del cupón @detalle.Codigo</h2>
+                @if (detalle.Usos.Count == 0)
+                {
+                    <p class="text-muted">Todavía no se usó.</p>
+                }
+                else
+                {
+                    <table class="table table-sm">
+                        <thead><tr><th>Fecha</th><th>Cliente</th><th>Pedido</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var u in detalle.Usos)
+                            {
+                                <tr>
+                                    <td>@Formato.FechaHora(u.Fecha)</td>
+                                    <td>@u.UsuarioEmail</td>
+                                    <td><a href="pedidos/@u.PedidoId">#@u.PedidoId</a></td>
+                                    <td>@if (u.Liberado) { <span class="badge bg-secondary">Liberado (pedido cancelado)</span> }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            }
+        </div>
+
+        <div class="col-12 col-xl-5">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h6">@(editandoId == null ? "Nuevo cupón" : "Editar cupón")</h2>
+                    <EditForm Model="modelo" OnValidSubmit="Guardar">
+                        <DataAnnotationsValidator />
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <label class="form-label small">Código</label>
+                                <InputText class="form-control text-uppercase" @bind-Value="modelo.Codigo" />
+                                <ValidationMessage For="() => modelo.Codigo" class="text-danger" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Tipo</label>
+                                <InputSelect class="form-select" @bind-Value="modelo.Tipo">
+                                    <option value="@TipoDescuento.Porcentaje">Porcentaje</option>
+                                    <option value="@TipoDescuento.MontoFijo">Monto fijo</option>
+                                </InputSelect>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Valor</label>
+                                <InputNumber class="form-control" @bind-Value="modelo.Valor" />
+                                <ValidationMessage For="() => modelo.Valor" class="text-danger" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Compra mínima</label>
+                                <InputNumber class="form-control" @bind-Value="modelo.MontoMinimo" />
+                                <ValidationMessage For="() => modelo.MontoMinimo" class="text-danger" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Usos máximos</label>
+                                <InputNumber class="form-control" @bind-Value="modelo.UsosMaximos" />
+                                <ValidationMessage For="() => modelo.UsosMaximos" class="text-danger" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small">Vence el</label>
+                                <InputDate class="form-control" @bind-Value="modelo.FechaVencimiento" />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <InputCheckbox class="form-check-input" id="cuponActivo" @bind-Value="modelo.Activo" />
+                                    <label class="form-check-label" for="cuponActivo">Activo</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2">
+                            <button class="btn btn-primary">Guardar</button>
+                            @if (editandoId != null)
+                            {
+                                <button type="button" class="btn btn-secondary" @onclick="Nuevo">Cancelar</button>
+                            }
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</RequiereRol>
+
+@code {
+    private List<CuponDto> cupones = new();
+    private CuponDto? detalle;
+    private CuponGuardarModel modelo = new();
+    private int? editandoId;
+    private string? error, ok;
+
+    protected override Task OnInitializedAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            cupones = await CuponesService.ListarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private void Nuevo()
+    {
+        editandoId = null;
+        modelo = new();
+    }
+
+    private void Editar(CuponDto c)
+    {
+        editandoId = c.Id;
+        modelo = new CuponGuardarModel
+        {
+            Codigo = c.Codigo, Tipo = c.Tipo, Valor = c.Valor, MontoMinimo = c.MontoMinimo,
+            FechaVencimiento = c.FechaVencimiento, UsosMaximos = c.UsosMaximos, Activo = c.Activo
+        };
+    }
+
+    private async Task VerUsos(int id)
+    {
+        error = null;
+        try
+        {
+            detalle = await CuponesService.ObtenerAsync(id);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Guardar()
+    {
+        error = ok = null;
+        try
+        {
+            if (editandoId == null)
+                await CuponesService.CrearAsync(modelo);
+            else
+                await CuponesService.EditarAsync(editandoId.Value, modelo);
+            ok = "Cupón guardado.";
+            Nuevo();
+            await CargarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Eliminar(int id)
+    {
+        error = ok = null;
+        try
+        {
+            await CuponesService.EliminarAsync(id);
+            ok = "Cupón borrado.";
+            detalle = null;
+            await CargarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

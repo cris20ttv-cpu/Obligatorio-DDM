@@ -1,0 +1,26 @@
+@api = https://localhost:7001
+
+### Login administrador (copiar accessToken a @token)
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@tienda.com", "password": "Admin123!" }
+
+###
+@token = PEGAR_TOKEN
+
+### Usuario actual
+GET {{api}}/api/auth/yo
+Authorization: Bearer {{token}}
+
+### Registro (debe fallar si el email existe)
+POST {{api}}/api/auth/registro
+Content-Type: application/json
+
+{ "nombre": "Ana", "apellido": "Pérez", "email": "cliente@tienda.com", "password": "Hola123" }
+
+### Login con contraseña incorrecta (401)
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@tienda.com", "password": "mal" }

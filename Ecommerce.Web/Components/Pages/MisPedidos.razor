@@ -1,0 +1,60 @@
+@page "/pedidos"
+@inject PedidoApiService Pedidos
+
+<PageTitle>Mis pedidos</PageTitle>
+
+<RequiereRol Rol="Cliente,Admin">
+    <h1 class="h3 mb-3">Mis pedidos</h1>
+
+    <MensajeError Mensaje="@error" />
+
+    @if (pagina == null)
+    {
+        <Cargando />
+    }
+    else if (pagina.Items.Count == 0)
+    {
+        <div class="alert alert-secondary">Todavía no hiciste pedidos. <a href="">Ver catálogo</a></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>N°</th><th>Fecha</th><th>Estado</th><th class="text-end">Total</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in pagina.Items)
+                    {
+                        <tr>
+                            <td>#@p.Id</td>
+                            <td>@Formato.FechaHora(p.Fecha)</td>
+                            <td><EstadoBadge Estado="p.Estado" /></td>
+                            <td class="text-end">@Formato.Precio(p.Total)</td>
+                            <td class="text-end"><a href="pedidos/@p.Id" class="btn btn-sm btn-outline-primary">Ver</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <Paginacion Pagina="pagina.Pagina" TotalPaginas="pagina.TotalPaginas" AlCambiar="CargarAsync" />
+    }
+</RequiereRol>
+
+@code {
+    private PaginaDto<PedidoResumenDto>? pagina;
+    private string? error;
+
+    protected override Task OnInitializedAsync() => CargarAsync(1);
+
+    private async Task CargarAsync(int numero)
+    {
+        try
+        {
+            pagina = await Pedidos.MisPedidosAsync(numero);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            pagina = new();
+        }
+    }
+}

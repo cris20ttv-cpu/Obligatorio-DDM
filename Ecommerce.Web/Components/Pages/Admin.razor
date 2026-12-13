@@ -1,0 +1,34 @@
+@page "/admin"
+
+<PageTitle>Administración</PageTitle>
+
+<RequiereRol Rol="Admin">
+    <h1 class="h3 mb-4">Administración</h1>
+    <div class="row row-cols-1 row-cols-md-3 g-3">
+        <div class="col">
+            <a href="admin/productos" class="card h-100 text-decoration-none">
+                <div class="card-body"><h2 class="h5">Productos</h2><p class="text-muted mb-0">Alta, edición, imagen, estado y stock.</p></div>
+            </a>
+        </div>
+        <div class="col">
+            <a href="admin/categorias" class="card h-100 text-decoration-none">
+                <div class="card-body"><h2 class="h5">Categorías</h2><p class="text-muted mb-0">Alta, edición y baja.</p></div>
+            </a>
+        </div>
+        <div class="col">
+            <a href="admin/pedidos" class="card h-100 text-decoration-none">
+                <div class="card-body"><h2 class="h5">Pedidos</h2><p class="text-muted mb-0">Estados y envíos.</p></div>
+            </a>
+        </div>
+        <div class="col">
+            <a href="admin/cupones" class="card h-100 text-decoration-none">
+                <div class="card-body"><h2 class="h5">Cupones</h2><p class="text-muted mb-0">Alta, edición y usos.</p></div>
+            </a>
+        </div>
+        <div class="col">
+            <a href="admin/estadisticas" class="card h-100 text-decoration-none">
+                <div class="card-body"><h2 class="h5">Estadísticas</h2><p class="text-muted mb-0">Ventas, ingresos y más vendidos.</p></div>
+            </a>
+        </div>
+    </div>
+</RequiereRol>

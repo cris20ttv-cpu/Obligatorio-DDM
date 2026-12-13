@@ -1,0 +1,208 @@
+@page "/pedidos/{Id:int}"
+@inject PedidoApiService Pedidos
+
+<PageTitle>Pedido #@Id</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <a href="@(context.User.IsInRole("Admin") ? "admin/pedidos" : "pedidos")" class="d-inline-block mb-3">&larr; Volver a pedidos</a>
+    </Authorized>
+    <NotAuthorized>
+        <div class="alert alert-warning">Tenés que <a href="login">iniciar sesión</a> para ver el pedido.</div>
+    </NotAuthorized>
+</AuthorizeView>
+
+@if (Nuevo && pedido != null)
+{
+    <div class="alert alert-success">¡Gracias por tu compra! Tu pedido quedó registrado.</div>
+}
+<MensajeError Mensaje="@error" />
+<MensajeOk Mensaje="@ok" />
+
+@if (pedido != null)
+{
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h1 class="h3 mb-0">Pedido #@pedido.Id</h1>
+        <EstadoBadge Estado="pedido.Estado" />
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12 col-lg-8">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead><tr><th>Producto</th><th class="text-end">Precio</th><th class="text-end">Cant.</th><th class="text-end">Subtotal</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in pedido.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <a href="producto/@item.ProductoId">@item.NombreProducto</a>
+                                    @if (pedido.Estado == EstadoPedido.Entregado)
+                                    {
+                                        <AuthorizeView Roles="Cliente,Admin" Context="cli">
+                                            <a href="producto/@item.ProductoId#resenas" class="small ms-2">Reseñar</a>
+                                        </AuthorizeView>
+                                    }
+                                </td>
+                                <td class="text-end">@Formato.Precio(item.PrecioUnitario)</td>
+                                <td class="text-end">@item.Cantidad</td>
+                                <td class="text-end">@Formato.Precio(item.Subtotal)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr><td colspan="3" class="text-end">Subtotal</td><td class="text-end">@Formato.Precio(pedido.Subtotal)</td></tr>
+                        @if (pedido.Descuento > 0)
+                        {
+                            <tr><td colspan="3" class="text-end">Descuento (@pedido.CodigoCupon)</td><td class="text-end text-success">− @Formato.Precio(pedido.Descuento)</td></tr>
+                        }
+                        <tr><td colspan="3" class="text-end">Envío</td><td class="text-end">@Formato.Precio(pedido.CostoEnvio)</td></tr>
+                        <tr class="fw-bold"><td colspan="3" class="text-end">Total</td><td class="text-end">@Formato.Precio(pedido.Total)</td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <ul class="list-group mb-3">
+                <li class="list-group-item"><strong>Fecha:</strong> @Formato.FechaHora(pedido.Fecha)</li>
+                <li class="list-group-item"><strong>Cliente:</strong> @pedido.ClienteNombre (@pedido.ClienteEmail)</li>
+                <li class="list-group-item"><strong>Pago:</strong> @Formato.Pago(pedido.MetodoPago)</li>
+                <li class="list-group-item"><strong>Dirección:</strong> @pedido.Direccion</li>
+                <li class="list-group-item"><strong>Envío:</strong> @Formato.Envio(pedido.MetodoEnvio)</li>
+                <li class="list-group-item"><strong>Entrega estimada:</strong> @Formato.Fecha(pedido.FechaEstimada)</li>
+                <li class="list-group-item"><strong>N° de seguimiento:</strong> @(pedido.NumeroSeguimiento ?? "—")</li>
+            </ul>
+
+            @* Cancelar: cliente (su pedido) o administrador, solo si está pendiente o pagado *@
+            @if (pedido.Estado is EstadoPedido.Pendiente or EstadoPedido.Pagado)
+            {
+                @if (!confirmandoCancelacion)
+                {
+                    <button class="btn btn-outline-danger w-100 mb-3" @onclick="() => confirmandoCancelacion = true">Cancelar pedido</button>
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        ¿Seguro que querés cancelar el pedido?
+                        <div class="mt-2 d-flex gap-2">
+                            <button class="btn btn-danger btn-sm" disabled="@enviando" @onclick="Cancelar">Sí, cancelar</button>
+                            <button class="btn btn-secondary btn-sm" @onclick="() => confirmandoCancelacion = false">No</button>
+                        </div>
+                    </div>
+                }
+            }
+
+            <AuthorizeView Roles="Admin">
+                @if (pedido.Estado is not (EstadoPedido.Entregado or EstadoPedido.Cancelado))
+                {
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h2 class="h6">Datos del envío</h2>
+                            <EditForm Model="envio" OnValidSubmit="GuardarEnvio" Context="formEnvio">
+                                <DataAnnotationsValidator />
+                                <label class="form-label small">Número de seguimiento</label>
+                                <InputText class="form-control mb-2" @bind-Value="envio.NumeroSeguimiento" />
+                                <ValidationMessage For="() => envio.NumeroSeguimiento" class="text-danger" />
+                                <label class="form-label small">Fecha estimada de entrega</label>
+                                <InputDate class="form-control mb-2" @bind-Value="envio.FechaEstimada" />
+                                <button class="btn btn-outline-primary w-100" disabled="@enviando">Guardar envío</button>
+                            </EditForm>
+                        </div>
+                    </div>
+                }
+                @if (Siguiente.HasValue)
+                {
+                    <div class="card">
+                        <div class="card-body">
+                            <h2 class="h6">Cambiar estado</h2>
+                            @if (Siguiente == EstadoPedido.Enviado && pedido.MetodoEnvio != MetodoEnvio.RetiroEnLocal)
+                            {
+                                <label class="form-label small">Número de seguimiento</label>
+                                <input class="form-control mb-2" @bind="numeroSeguimiento" maxlength="50" />
+                            }
+                            <button class="btn btn-primary w-100" disabled="@enviando" @onclick="Avanzar">
+                                Marcar como @Formato.Estado(Siguiente.Value)
+                            </button>
+                        </div>
+                    </div>
+                }
+            </AuthorizeView>
+        </div>
+    </div>
+}
+else if (error == null)
+{
+    <Cargando />
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [SupplyParameterFromQuery] public bool Nuevo { get; set; }
+
+    private PedidoDto? pedido;
+    private string? error, ok;
+    private string? numeroSeguimiento;
+    private EnvioEditarModel envio = new();
+    private bool enviando, confirmandoCancelacion;
+
+    // Próximo estado posible (null si ya no avanza)
+    private EstadoPedido? Siguiente => pedido!.Estado switch
+    {
+        EstadoPedido.Pendiente => EstadoPedido.Pagado,
+        EstadoPedido.Pagado => EstadoPedido.Enviado,
+        EstadoPedido.Enviado => EstadoPedido.Entregado,
+        _ => null
+    };
+
+    protected override Task OnParametersSetAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            pedido = await Pedidos.ObtenerAsync(Id);
+            envio = new EnvioEditarModel { NumeroSeguimiento = pedido.NumeroSeguimiento, FechaEstimada = pedido.FechaEstimada };
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Cancelar()
+    {
+        await EjecutarAsync(() => Pedidos.CancelarAsync(Id), "El pedido fue cancelado.");
+        confirmandoCancelacion = false;
+    }
+
+    private Task Avanzar() =>
+        EjecutarAsync(() => Pedidos.CambiarEstadoAsync(Id, new CambiarEstadoModel
+        {
+            NuevoEstado = Siguiente!.Value,
+            NumeroSeguimiento = numeroSeguimiento
+        }), "Estado actualizado.");
+
+    private Task GuardarEnvio() =>
+        EjecutarAsync(() => Pedidos.EditarEnvioAsync(Id, envio), "Datos del envío guardados.");
+
+    private async Task EjecutarAsync(Func<Task> accion, string mensajeOk)
+    {
+        error = ok = null;
+        enviando = true;
+        try
+        {
+            await accion();
+            ok = mensajeOk;
+            await CargarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+}

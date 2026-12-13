@@ -1,0 +1,126 @@
+@page "/carrito"
+@inject CarritoApiService CarritoService
+
+<PageTitle>Carrito</PageTitle>
+
+<RequiereRol Rol="Cliente,Admin">
+    <h1 class="h3 mb-3">Mi carrito</h1>
+
+    <MensajeError Mensaje="@error" />
+
+    @if (carrito == null)
+    {
+        <Cargando />
+    }
+    else if (carrito.Items.Count == 0)
+    {
+        <div class="alert alert-secondary">Tu carrito está vacío. <a href="">Ver catálogo</a></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Producto</th><th>Precio</th><th style="width: 150px">Cantidad</th><th>Subtotal</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in carrito.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <ImagenProducto Ruta="@item.ImagenUrl" Alt="@item.Nombre" Clase="imagen-mini rounded" />
+                                    <div>
+                                        <a href="producto/@item.ProductoId">@item.Nombre</a>
+                                        @if (!item.Activo)
+                                        {
+                                            <div><span class="badge bg-danger">No disponible</span></div>
+                                        }
+                                        else if (item.Cantidad > item.StockDisponible)
+                                        {
+                                            <div class="text-danger small">Solo quedan @item.StockDisponible</div>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@Formato.Precio(item.PrecioUnitario)</td>
+                            <td>
+                                <div class="input-group input-group-sm">
+                                    <button class="btn btn-outline-secondary" disabled="@(item.Cantidad <= 1)"
+                                            @onclick="() => CambiarCantidad(item, item.Cantidad - 1)">−</button>
+                                    <span class="input-group-text">@item.Cantidad</span>
+                                    <button class="btn btn-outline-secondary" disabled="@(item.Cantidad >= item.StockDisponible)"
+                                            @onclick="() => CambiarCantidad(item, item.Cantidad + 1)">+</button>
+                                </div>
+                            </td>
+                            <td>@Formato.Precio(item.Subtotal)</td>
+                            <td><button class="btn btn-sm btn-outline-danger" @onclick="() => Quitar(item)">Quitar</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+            <span class="fs-5">Total: <strong>@Formato.Precio(carrito.Total)</strong></span>
+            @if (HayProblemas)
+            {
+                <span class="text-danger">Corregí los productos marcados para poder comprar.</span>
+            }
+            else
+            {
+                <a href="checkout" class="btn btn-success">Finalizar compra</a>
+            }
+        </div>
+    }
+</RequiereRol>
+
+@code {
+    private CarritoDto? carrito;
+    private string? error;
+
+    private bool HayProblemas => carrito!.Items.Any(i => !i.Activo || i.Cantidad > i.StockDisponible);
+
+    protected override Task OnInitializedAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            carrito = await CarritoService.ObtenerAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            carrito = new();
+        }
+    }
+
+    private async Task CambiarCantidad(CarritoItemDto item, int cantidad)
+    {
+        error = null;
+        try
+        {
+            await CarritoService.CambiarCantidadAsync(item.ProductoId, cantidad);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        await CargarAsync();
+    }
+
+    private async Task Quitar(CarritoItemDto item)
+    {
+        error = null;
+        try
+        {
+            await CarritoService.QuitarAsync(item.ProductoId);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        await CargarAsync();
+    }
+}

@@ -1,0 +1,16 @@
+@* Muestra el contenido solo si el usuario tiene el rol indicado.
+   Es solo visual: la API vuelve a validar el rol en cada llamada. *@
+<AuthorizeView Roles="@Rol">
+    <Authorized>@ChildContent</Authorized>
+    <NotAuthorized>
+        <div class="alert alert-warning">
+            @(Rol == "Admin" ? "Esta sección es solo para administradores." : "Tenés que iniciar sesión como cliente para ver esta sección.")
+            <a href="login">Ingresar</a>
+        </div>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Parameter, EditorRequired] public string Rol { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

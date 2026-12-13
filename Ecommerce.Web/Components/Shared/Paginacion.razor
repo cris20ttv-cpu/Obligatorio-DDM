@@ -1,0 +1,29 @@
+@if (TotalPaginas > 1)
+{
+    <nav>
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Pagina == 1 ? "disabled" : "")">
+                <button class="page-link" @onclick="() => Ir(Pagina - 1)">Anterior</button>
+            </li>
+            @for (var i = 1; i <= TotalPaginas; i++)
+            {
+                var numero = i;
+                <li class="page-item @(numero == Pagina ? "active" : "")">
+                    <button class="page-link" @onclick="() => Ir(numero)">@numero</button>
+                </li>
+            }
+            <li class="page-item @(Pagina == TotalPaginas ? "disabled" : "")">
+                <button class="page-link" @onclick="() => Ir(Pagina + 1)">Siguiente</button>
+            </li>
+        </ul>
+    </nav>
+}
+
+@code {
+    [Parameter] public int Pagina { get; set; }
+    [Parameter] public int TotalPaginas { get; set; }
+    [Parameter] public EventCallback<int> AlCambiar { get; set; }
+
+    private Task Ir(int pagina) =>
+        pagina >= 1 && pagina <= TotalPaginas && pagina != Pagina ? AlCambiar.InvokeAsync(pagina) : Task.CompletedTask;
+}

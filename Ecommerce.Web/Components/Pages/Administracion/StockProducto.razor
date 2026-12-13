@@ -1,0 +1,99 @@
+@* Movimientos de stock de un producto: registrar ingresos/ajustes e historial.
+   Se usa dentro de la página de edición de producto. *@
+@inject ProductoApiService Productos
+
+<h2 class="h5 mt-5">Stock</h2>
+
+<MensajeError Mensaje="@error" />
+<MensajeOk Mensaje="@ok" />
+
+<EditForm Model="modelo" OnValidSubmit="Registrar" class="row g-2 align-items-start mb-3">
+    <DataAnnotationsValidator />
+    <div class="col-12 col-md-3">
+        <InputSelect class="form-select" @bind-Value="modelo.Tipo">
+            <option value="@TipoMovimiento.Ingreso">Ingreso (suma)</option>
+            <option value="@TipoMovimiento.Ajuste">Ajuste (+ o −)</option>
+        </InputSelect>
+    </div>
+    <div class="col-5 col-md-2">
+        <InputNumber class="form-control" placeholder="Cantidad" @bind-Value="modelo.Cantidad" />
+        <ValidationMessage For="() => modelo.Cantidad" class="text-danger" />
+    </div>
+    <div class="col-7 col-md-5">
+        <InputText class="form-control" placeholder="Motivo (obligatorio en ajustes)" @bind-Value="modelo.Motivo" />
+        <ValidationMessage For="() => modelo.Motivo" class="text-danger" />
+    </div>
+    <div class="col-12 col-md-2 d-grid">
+        <button class="btn btn-outline-primary" disabled="@enviando">Registrar</button>
+    </div>
+</EditForm>
+
+@if (movimientos != null)
+{
+    <div class="table-responsive">
+        <table class="table table-sm">
+            <thead><tr><th>Fecha</th><th>Tipo</th><th class="text-end">Cantidad</th><th class="text-end">Stock</th><th>Detalle</th></tr></thead>
+            <tbody>
+                @foreach (var m in movimientos)
+                {
+                    <tr>
+                        <td>@Formato.FechaHora(m.Fecha)</td>
+                        <td>@Formato.Movimiento(m.Tipo)</td>
+                        <td class="text-end @(m.Cantidad < 0 ? "text-danger" : "text-success")">@(m.Cantidad > 0 ? "+" : "")@m.Cantidad</td>
+                        <td class="text-end">@m.StockResultante</td>
+                        <td>
+                            @m.Motivo
+                            @if (m.PedidoId != null) { <a href="pedidos/@m.PedidoId" class="ms-1">Pedido #@m.PedidoId</a> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public int ProductoId { get; set; }
+    [Parameter] public EventCallback AlCambiar { get; set; }
+
+    private NuevoMovimientoModel modelo = new();
+    private List<MovimientoDto>? movimientos;
+    private string? error, ok;
+    private bool enviando;
+
+    protected override Task OnParametersSetAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            movimientos = await Productos.ListarMovimientosAsync(ProductoId);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Registrar()
+    {
+        error = ok = null;
+        enviando = true;
+        try
+        {
+            await Productos.RegistrarMovimientoAsync(ProductoId, modelo);
+            ok = "Movimiento registrado.";
+            modelo = new();
+            await CargarAsync();
+            await AlCambiar.InvokeAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+}

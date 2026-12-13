@@ -1,0 +1,14 @@
+@inject IConfiguration Config
+
+<img src="@Url" alt="@Alt" class="@Clase" />
+
+@code {
+    [Parameter] public string? Ruta { get; set; }
+    [Parameter] public string Alt { get; set; } = "";
+    [Parameter] public string Clase { get; set; } = "img-fluid";
+
+    // Si la imagen es una URL externa (Cloudinary) la usa directamente; si no, la sirve la API (wwwroot/imagenes)
+    private string Url => string.IsNullOrEmpty(Ruta)
+        ? "sin-imagen.svg"
+        : (Ruta.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? Ruta : Config["ApiUrl"] + Ruta);
+}

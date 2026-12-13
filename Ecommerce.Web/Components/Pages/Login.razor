@@ -1,0 +1,59 @@
+@page "/login"
+@inject AuthApiService AuthService
+@inject NavigationManager Nav
+
+<PageTitle>Ingresar</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-6 col-lg-4">
+        <h1 class="h3 mb-3">Ingresar</h1>
+
+        <MensajeError Mensaje="@error" />
+
+        <EditForm Model="modelo" OnValidSubmit="Ingresar">
+            <DataAnnotationsValidator />
+
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <InputText class="form-control" @bind-Value="modelo.Email" />
+                <ValidationMessage For="() => modelo.Email" class="text-danger" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Contraseña</label>
+                <InputText type="password" class="form-control" @bind-Value="modelo.Password" />
+                <ValidationMessage For="() => modelo.Password" class="text-danger" />
+            </div>
+
+            <button class="btn btn-primary w-100" disabled="@enviando">Ingresar</button>
+        </EditForm>
+
+        <p class="mt-3 text-center">¿No tenés cuenta? <a href="registro">Registrate</a></p>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private LoginModel modelo = new();
+    private string? error;
+    private bool enviando;
+
+    private async Task Ingresar()
+    {
+        error = null;
+        enviando = true;
+        try
+        {
+            await AuthService.IniciarSesionAsync(modelo);
+            Nav.NavigateTo(ReturnUrl ?? "");
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+}

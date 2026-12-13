@@ -1,0 +1,155 @@
+@page "/checkout"
+@inject PedidoApiService Pedidos
+@inject PerfilApiService Perfil
+@inject NavigationManager Nav
+
+<PageTitle>Finalizar compra</PageTitle>
+
+<RequiereRol Rol="Cliente,Admin">
+    <h1 class="h3 mb-3">Finalizar compra</h1>
+
+    <MensajeError Mensaje="@error" />
+
+    @if (direcciones == null)
+    {
+        <Cargando />
+    }
+    else if (direcciones.Count == 0)
+    {
+        <div class="alert alert-warning">
+            Para comprar necesitás una dirección de envío. <a href="perfil">Agregar dirección</a>
+        </div>
+    }
+    else
+    {
+        <EditForm Model="modelo" OnValidSubmit="Confirmar">
+            <DataAnnotationsValidator />
+            <div class="row g-4">
+                <div class="col-12 col-lg-7">
+                    <h2 class="h5">1. Dirección de envío</h2>
+                    <InputRadioGroup @bind-Value="modelo.DireccionId">
+                        @foreach (var d in direcciones)
+                        {
+                            <div class="form-check">
+                                <InputRadio class="form-check-input" Value="d.Id" id="@($"dir{d.Id}")" />
+                                <label class="form-check-label" for="@($"dir{d.Id}")">@d.Texto</label>
+                            </div>
+                        }
+                    </InputRadioGroup>
+                    <ValidationMessage For="() => modelo.DireccionId" class="text-danger" />
+                    <a href="perfil" class="small">Agregar otra dirección</a>
+
+                    <h2 class="h5 mt-4">2. Método de envío</h2>
+                    <InputSelect class="form-select" @bind-Value="modelo.MetodoEnvio" @bind-Value:after="Calcular">
+                        @foreach (var metodo in Enum.GetValues<MetodoEnvio>())
+                        {
+                            <option value="@metodo">@Formato.Envio(metodo)</option>
+                        }
+                    </InputSelect>
+
+                    <h2 class="h5 mt-4">3. Cupón de descuento</h2>
+                    <div class="input-group">
+                        <InputText class="form-control" placeholder="Código (opcional)" @bind-Value="modelo.CodigoCupon" />
+                        <button type="button" class="btn btn-outline-secondary" @onclick="Calcular">Aplicar</button>
+                    </div>
+                    <ValidationMessage For="() => modelo.CodigoCupon" class="text-danger" />
+
+                    <h2 class="h5 mt-4">4. Pago</h2>
+                    <InputRadioGroup @bind-Value="modelo.MetodoPago">
+                        <div class="form-check">
+                            <InputRadio class="form-check-input" Value="MetodoPago.TarjetaSimulada" id="pagoTarjeta" />
+                            <label class="form-check-label" for="pagoTarjeta">Tarjeta (simulada): el pedido queda pagado</label>
+                        </div>
+                        <div class="form-check">
+                            <InputRadio class="form-check-input" Value="MetodoPago.Transferencia" id="pagoTransferencia" />
+                            <label class="form-check-label" for="pagoTransferencia">Transferencia: queda pendiente hasta que se confirme el pago</label>
+                        </div>
+                    </InputRadioGroup>
+                    <p class="text-muted small mt-1">Es un pago simulado: no se piden ni se cobran datos reales.</p>
+                </div>
+
+                <div class="col-12 col-lg-5">
+                    <div class="card">
+                        <div class="card-body">
+                            <h2 class="h5">Resumen</h2>
+                            @if (resumen != null)
+                            {
+                                <dl class="row mb-0">
+                                    <dt class="col-6 fw-normal">Subtotal</dt><dd class="col-6 text-end">@Formato.Precio(resumen.Subtotal)</dd>
+                                    @if (resumen.Descuento > 0)
+                                    {
+                                        <dt class="col-6 fw-normal">Descuento (@resumen.CodigoCupon)</dt>
+                                        <dd class="col-6 text-end text-success">− @Formato.Precio(resumen.Descuento)</dd>
+                                    }
+                                    <dt class="col-6 fw-normal">Envío</dt><dd class="col-6 text-end">@Formato.Precio(resumen.CostoEnvio)</dd>
+                                    <dt class="col-6 fs-5">Total</dt><dd class="col-6 text-end fs-5 fw-bold">@Formato.Precio(resumen.Total)</dd>
+                                </dl>
+                            }
+                            <button class="btn btn-success w-100 mt-3" disabled="@(enviando || resumen == null)">Confirmar compra</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </EditForm>
+    }
+</RequiereRol>
+
+@code {
+    private CheckoutModel modelo = new();
+    private List<DireccionDto>? direcciones;
+    private ResumenCompraDto? resumen;
+    private string? error;
+    private bool enviando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            direcciones = await Perfil.ListarDireccionesAsync();
+            if (direcciones.Count > 0)
+                modelo.DireccionId = direcciones[0].Id;
+            await Calcular();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            direcciones ??= new();
+        }
+    }
+
+    // Pide a la API el resumen (valida carrito, stock y cupón)
+    private async Task Calcular()
+    {
+        error = null;
+        try
+        {
+            resumen = await Pedidos.CalcularAsync(modelo);
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            resumen = null;
+        }
+    }
+
+    private async Task Confirmar()
+    {
+        error = null;
+        enviando = true;
+        try
+        {
+            var pedidoId = await Pedidos.ConfirmarAsync(modelo);
+            Nav.NavigateTo($"pedidos/{pedidoId}?nuevo=true");
+        }
+        catch (ApiException ex)
+        {
+            // Se recalcula el resumen (el stock pudo cambiar) y se muestra el error de la compra
+            await Calcular();
+            error = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+}

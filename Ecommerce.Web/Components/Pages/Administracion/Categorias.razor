@@ -1,0 +1,103 @@
+@page "/admin/categorias"
+@inject CategoriaApiService CategoriasService
+
+<PageTitle>Categorías - Administración</PageTitle>
+
+<RequiereRol Rol="Admin">
+    <h1 class="h3 mb-3">Categorías</h1>
+
+    <MensajeError Mensaje="@error" />
+    <MensajeOk Mensaje="@ok" />
+
+    <div class="row g-4">
+        <div class="col-12 col-md-7">
+            <ul class="list-group">
+                @foreach (var c in categorias)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>@c.Nombre</span>
+                        <span class="text-nowrap">
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => Editar(c)">Editar</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => Eliminar(c)">Borrar</button>
+                        </span>
+                    </li>
+                }
+            </ul>
+        </div>
+        <div class="col-12 col-md-5">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h6">@(modelo.Id == 0 ? "Nueva categoría" : "Editar categoría")</h2>
+                    <EditForm Model="modelo" OnValidSubmit="Guardar">
+                        <DataAnnotationsValidator />
+                        <InputText class="form-control" placeholder="Nombre" @bind-Value="modelo.Nombre" />
+                        <ValidationMessage For="() => modelo.Nombre" class="text-danger" />
+                        <div class="mt-3 d-flex gap-2">
+                            <button class="btn btn-primary">Guardar</button>
+                            @if (modelo.Id != 0)
+                            {
+                                <button type="button" class="btn btn-secondary" @onclick="() => modelo = new()">Cancelar</button>
+                            }
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</RequiereRol>
+
+@code {
+    private List<CategoriaDto> categorias = new();
+    private CategoriaDto modelo = new();
+    private string? error, ok;
+
+    protected override Task OnInitializedAsync() => CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            categorias = await CategoriasService.ListarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private void Editar(CategoriaDto c) => modelo = new CategoriaDto { Id = c.Id, Nombre = c.Nombre };
+
+    private async Task Guardar()
+    {
+        error = ok = null;
+        try
+        {
+            if (modelo.Id == 0)
+                await CategoriasService.CrearAsync(modelo);
+            else
+                await CategoriasService.EditarAsync(modelo);
+            ok = "Categoría guardada.";
+            modelo = new();
+            await CargarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Eliminar(CategoriaDto c)
+    {
+        error = ok = null;
+        try
+        {
+            await CategoriasService.EliminarAsync(c.Id);
+            ok = "Categoría borrada.";
+            await CargarAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+    }
+}
