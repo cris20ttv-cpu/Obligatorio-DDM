@@ -1,3 +1,5 @@
+// Pantalla de checkout: dirección, envío, pago y confirmación.
+
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -23,24 +25,38 @@ import {
   MAX_ACCURACY_METERS,
 } from '../services/locationService';
 
+// Contrato de propiedades recibidas por el componente CheckoutScreen.
 interface CheckoutScreenProps {
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Pantalla de checkout: reúne dirección, envío, pago y cupón.
 export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) => {
+  // Estado local: conserva direcciones, setDirecciones y permite actualizarlo con su setter.
   const [direcciones, setDirecciones] = useState<DireccionDto[]>([]);
+  // Estado local: conserva direccionSeleccionada, setDireccionSeleccionada y permite actualizarlo con su setter.
   const [direccionSeleccionada, setDireccionSeleccionada] = useState<number | null>(null);
+  // Estado local: conserva metodoEnvio, setMetodoEnvio y permite actualizarlo con su setter.
   const [metodoEnvio, setMetodoEnvio] = useState<MetodoEnvio>(MetodoEnvio.Estandar);
+  // Estado local: conserva metodoPago, setMetodoPago y permite actualizarlo con su setter.
   const [metodoPago, setMetodoPago] = useState<MetodoPago>(MetodoPago.TarjetaSimulada);
+  // Estado local: conserva codigoCupon, setCodigoCupon y permite actualizarlo con su setter.
   const [codigoCupon, setCodigoCupon] = useState<string>('');
 
+  // Estado local: conserva resumen, setResumen y permite actualizarlo con su setter.
   const [resumen, setResumen] = useState<ResumenCompraDto | null>(null);
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState<boolean>(true);
+  // Estado local: conserva calculando, setCalculando y permite actualizarlo con su setter.
   const [calculando, setCalculando] = useState<boolean>(false);
+  // Estado local: conserva confirmando, setConfirmando y permite actualizarlo con su setter.
   const [confirmando, setConfirmando] = useState<boolean>(false);
+  // Estado local: conserva error, setError y permite actualizarlo con su setter.
   const [error, setError] = useState<string | null>(null);
+  // Estado local: conserva obteniendoGps, setObteniendoGps y permite actualizarlo con su setter.
   const [obteniendoGps, setObteniendoGps] = useState<boolean>(false);
 
+  // Convierte la ubicación GPS en una dirección válida.
   const crearDireccionDesdeGps = async (res: any) => {
     const dir = res.direccion;
     const calle = dir?.calle || 'Ubicación actual';
@@ -49,6 +65,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) =>
     const departamento = dir?.departamento || 'Colonia';
     const codigoPostal = dir?.codigoPostal || '70000';
 
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.crearDireccion({
         calle,
@@ -71,8 +88,10 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) =>
     }
   };
 
+  // Obtiene GPS y crea una dirección para el checkout.
   const handleUsarUbicacionActualCheckout = async () => {
     setObteniendoGps(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const res = await obtenerUbicacionActual();
       if (!res.ok) {
@@ -111,9 +130,11 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) =>
     }
   };
 
+  // Consulta las direcciones disponibles del usuario.
   const cargarDirecciones = async () => {
     setLoading(true);
     setError(null);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const dirs = await apiService.listarDirecciones();
       setDirecciones(dirs);
@@ -127,9 +148,11 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) =>
     }
   };
 
+  // Calcula subtotal, descuento, envío y total con la API.
   const calcularResumen = async () => {
     if (!direccionSeleccionada) return;
     setCalculando(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const model: CheckoutModel = {
         direccionId: direccionSeleccionada,
@@ -146,20 +169,24 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) =>
     }
   };
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     cargarDirecciones();
   }, []);
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     if (direccionSeleccionada) {
       calcularResumen();
     }
   }, [direccionSeleccionada, metodoEnvio, metodoPago]);
 
+  // Aplica el cupón escrito y recalcula el resumen.
   const handleAplicarCupon = () => {
     calcularResumen();
   };
 
+  // Valida el checkout y confirma el pedido contra la API.
   const handleConfirmarPedido = async () => {
     if (!direccionSeleccionada) {
       Alert.alert('Atención', 'Selecciona una dirección de envío.');
@@ -167,6 +194,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) =>
     }
 
     setConfirmando(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const model: CheckoutModel = {
         direccionId: direccionSeleccionada,
@@ -186,6 +214,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) =>
   };
 
   if (loading) {
+    // Renderiza el estado de carga mientras se consultan las direcciones.
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#0d6efd" />
@@ -193,6 +222,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) =>
     );
   }
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <ScrollView style={styles.container}>
       <Text style={styles.titulo}>Finalizar Compra</Text>
@@ -349,6 +379,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ onNavigate }) =>
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

@@ -1,3 +1,5 @@
+// Pantalla de catálogo con búsqueda, filtros y paginación.
+
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -13,19 +15,28 @@ import {
 import { apiService, BASE_URL } from '../services/api.service';
 import { ProductoDto, CategoriaDto, FiltroProductos } from '../types/api.types';
 
+// Contrato de propiedades recibidas por el componente CatalogoScreen.
 interface CatalogoScreenProps {
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Pantalla de catálogo: controla filtros, productos y paginación.
 export const CatalogoScreen: React.FC<CatalogoScreenProps> = ({ onNavigate }) => {
+  // Estado local: conserva productos, setProductos y permite actualizarlo con su setter.
   const [productos, setProductos] = useState<ProductoDto[]>([]);
+  // Estado local: conserva categorias, setCategorias y permite actualizarlo con su setter.
   const [categorias, setCategorias] = useState<CategoriaDto[]>([]);
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState<boolean>(true);
+  // Estado local: conserva error, setError y permite actualizarlo con su setter.
   const [error, setError] = useState<string | null>(null);
+  // Estado local: conserva totalPaginas, setTotalPaginas y permite actualizarlo con su setter.
   const [totalPaginas, setTotalPaginas] = useState<number>(1);
 
+  // Referencia mutable: conserva flatListRef sin provocar un render adicional.
   const flatListRef = useRef<FlatList>(null);
 
+  // Estado local: conserva filtro, setFiltro y permite actualizarlo con su setter.
   const [filtro, setFiltro] = useState<FiltroProductos>({
     texto: '',
     categoriaId: undefined,
@@ -33,9 +44,11 @@ export const CatalogoScreen: React.FC<CatalogoScreenProps> = ({ onNavigate }) =>
     tamanioPagina: 8,
   });
 
+  // Carga desde la API los datos necesarios para la pantalla actual.
   const cargarDatos = async (filtroAUsar: FiltroProductos = filtro) => {
     setLoading(true);
     setError(null);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const [cats, resProd] = await Promise.all([
         apiService.listarCategorias(),
@@ -51,16 +64,19 @@ export const CatalogoScreen: React.FC<CatalogoScreenProps> = ({ onNavigate }) =>
     }
   };
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     cargarDatos();
   }, [filtro.categoriaId, filtro.pagina]);
 
+  // Aplica el texto y los filtros actuales desde la primera página.
   const handleBuscar = () => {
     const nuevoFiltro = { ...filtro, pagina: 1 };
     setFiltro(nuevoFiltro);
     cargarDatos(nuevoFiltro);
   };
 
+  // Cambia la página seleccionada y solicita ese conjunto de productos.
   const irAPagina = (nuevaPagina: number) => {
     if (nuevaPagina >= 1 && nuevaPagina <= totalPaginas && nuevaPagina !== filtro.pagina) {
       setFiltro((prev) => ({ ...prev, pagina: nuevaPagina }));
@@ -68,6 +84,7 @@ export const CatalogoScreen: React.FC<CatalogoScreenProps> = ({ onNavigate }) =>
     }
   };
 
+  // Construye los botones de páginas visibles y sus estados.
   const renderPaginacion = () => {
     if (totalPaginas <= 1) return null;
 
@@ -83,6 +100,8 @@ export const CatalogoScreen: React.FC<CatalogoScreenProps> = ({ onNavigate }) =>
     const puedeRetroceder = filtro.pagina > 1;
     const puedeAvanzar = filtro.pagina < totalPaginas;
 
+    // Construye el bloque de navegación de páginas.
+    // Construye el bloque de navegación de páginas.
     return (
       <View style={styles.paginacionContainer}>
         <TouchableOpacity
@@ -128,6 +147,7 @@ export const CatalogoScreen: React.FC<CatalogoScreenProps> = ({ onNavigate }) =>
     );
   };
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <View style={styles.container}>
       <Text style={styles.titulo}>Catálogo de Productos</Text>
@@ -228,6 +248,7 @@ export const CatalogoScreen: React.FC<CatalogoScreenProps> = ({ onNavigate }) =>
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

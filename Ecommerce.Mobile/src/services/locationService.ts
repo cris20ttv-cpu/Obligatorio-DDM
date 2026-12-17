@@ -1,8 +1,12 @@
+// Servicio de ubicación: solicita permisos, obtiene GPS y convierte coordenadas en dirección.
+
 import * as Location from 'expo-location';
 import { Linking } from 'react-native';
 
+// Precisión máxima aceptada para considerar válida una ubicación.
 export const MAX_ACCURACY_METERS = 50;
 
+// Datos de ubicación obtenidos desde el dispositivo.
 export interface DeviceLocation {
   latitude: number;
   longitude: number;
@@ -10,6 +14,7 @@ export interface DeviceLocation {
   capturedAt: string;
 }
 
+// Dirección construida a partir de coordenadas GPS.
 export interface DireccionGeocodificada {
   calle: string;
   numero: string;
@@ -19,6 +24,7 @@ export interface DireccionGeocodificada {
   direccionCompleta: string;
 }
 
+// Resultado discriminado de la solicitud de ubicación.
 export type ResultadoUbicacion =
   | {
       ok: true;
@@ -32,6 +38,7 @@ export type ResultadoUbicacion =
       message: string;
     };
 
+// Solicita permiso, valida el GPS y obtiene ubicación con geocodificación.
 export async function obtenerUbicacionActual(): Promise<ResultadoUbicacion> {
   let permission = await Location.getForegroundPermissionsAsync();
 
@@ -59,6 +66,7 @@ export async function obtenerUbicacionActual(): Promise<ResultadoUbicacion> {
     };
   }
 
+  // Bloque protegido: intenta la operación y controla cualquier error.
   try {
     const position = await Location.getCurrentPositionAsync({
       accuracy: Location.Accuracy.High,
@@ -73,6 +81,7 @@ export async function obtenerUbicacionActual(): Promise<ResultadoUbicacion> {
 
     let direccion: DireccionGeocodificada | undefined;
 
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const geocoded = await Location.reverseGeocodeAsync({
         latitude: ubicacion.latitude,
@@ -121,6 +130,7 @@ export async function obtenerUbicacionActual(): Promise<ResultadoUbicacion> {
   }
 }
 
+// Abre la configuración del sistema para habilitar permisos de ubicación.
 export function abrirAjustesUbicacion(): void {
   Linking.openSettings();
 }

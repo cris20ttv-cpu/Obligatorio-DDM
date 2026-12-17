@@ -1,42 +1,67 @@
+// Contratos TypeScript que representan DTOs y modelos enviados o recibidos por la API.
+
 // DTOs y Modelos mapeados directamente desde Ecommerce.Api / Ecommerce.Web
 
+// Enumera los valores posibles de EstadoPedido.
 export enum EstadoPedido {
+  // Pedido creado y pendiente de pago.
   Pendiente = 0,
+  // Pedido pagado y listo para preparación.
   Pagado = 1,
+  // Pedido despachado con envío en curso.
   Enviado = 2,
+  // Pedido recibido por el cliente.
   Entregado = 3,
+  // Pedido cancelado.
   Cancelado = 4
 }
 
+// Enumera los valores posibles de MetodoPago.
 export enum MetodoPago {
+  // Pago simulado realizado con tarjeta.
   TarjetaSimulada = 0,
+  // Pago pendiente mediante transferencia.
   Transferencia = 1
 }
 
+// Enumera los valores posibles de MetodoEnvio.
 export enum MetodoEnvio {
+  // Retiro directo en el local.
   RetiroEnLocal = 0,
+  // Envío estándar con costo normal.
   Estandar = 1,
+  // Envío express con costo mayor.
   Express = 2
 }
 
+// Enumera los valores posibles de TipoMovimiento.
 export enum TipoMovimiento {
+  // Entrada de unidades al stock.
   Ingreso = 0,
+  // Corrección manual del stock.
   Ajuste = 1,
+  // Salida de unidades por una venta.
   Venta = 2,
+  // Reingreso de unidades por devolución.
   Devolucion = 3
 }
 
+// Enumera los valores posibles de TipoDescuento.
 export enum TipoDescuento {
+  // Descuento expresado como porcentaje.
   Porcentaje = 0,
+  // Descuento expresado como monto fijo.
   MontoFijo = 1
 }
 
 // Auth
+// Modelo enviado a la API: representa Login.
 export interface LoginModel {
   email: string;
   password: string;
 }
 
+// Modelo enviado a la API: representa Registro.
 export interface RegistroModel {
   nombre: string;
   apellido: string;
@@ -44,6 +69,7 @@ export interface RegistroModel {
   password: string;
 }
 
+// DTO recibido desde la API: representa Usuario.
 export interface UsuarioDto {
   id: string;
   email: string;
@@ -52,21 +78,25 @@ export interface UsuarioDto {
   roles: string[];
 }
 
+// Define la estructura TypeScript de TokenRespuesta.
 export interface TokenRespuesta {
   accessToken: string;
   expiresIn: number;
 }
 
 // Catálogo & Productos
+// DTO recibido desde la API: representa Categoria.
 export interface CategoriaDto {
   id: number;
   nombre: string;
 }
 
+// DTO recibido desde la API: representa CategoriaGuardar.
 export interface CategoriaGuardarDto {
   nombre: string;
 }
 
+// DTO recibido desde la API: representa Producto.
 export interface ProductoDto {
   id: number;
   sku: string;
@@ -80,6 +110,7 @@ export interface ProductoDto {
   categoria: string;
 }
 
+// DTO recibido desde la API: representa ProductoGuardar.
 export interface ProductoGuardarDto {
   sku: string;
   nombre: string;
@@ -90,6 +121,7 @@ export interface ProductoGuardarDto {
   stockInicial?: number;
 }
 
+// Define la estructura TypeScript de FiltroProductos.
 export interface FiltroProductos {
   texto?: string;
   categoriaId?: number;
@@ -99,6 +131,7 @@ export interface FiltroProductos {
   tamanioPagina: number;
 }
 
+// DTO recibido desde la API: representa Pagina.
 export interface PaginaDto<T> {
   items: T[];
   total: number;
@@ -108,6 +141,7 @@ export interface PaginaDto<T> {
 }
 
 // Carrito
+// DTO recibido desde la API: representa CarritoItem.
 export interface CarritoItemDto {
   productoId: number;
   nombre: string;
@@ -119,18 +153,21 @@ export interface CarritoItemDto {
   activo: boolean;
 }
 
+// DTO recibido desde la API: representa Carrito.
 export interface CarritoDto {
   items: CarritoItemDto[];
   total: number;
 }
 
 // Perfil & Dirección
+// DTO recibido desde la API: representa Perfil.
 export interface PerfilDto {
   nombre: string;
   apellido: string;
   email: string;
 }
 
+// DTO recibido desde la API: representa Direccion.
 export interface DireccionDto {
   id: number;
   calle: string;
@@ -141,6 +178,7 @@ export interface DireccionDto {
 }
 
 // Checkout & Pedidos
+// Modelo enviado a la API: representa Checkout.
 export interface CheckoutModel {
   direccionId: number;
   metodoEnvio: MetodoEnvio;
@@ -148,6 +186,7 @@ export interface CheckoutModel {
   codigoCupon?: string | null;
 }
 
+// DTO recibido desde la API: representa ResumenCompra.
 export interface ResumenCompraDto {
   subtotal: number;
   descuento: number;
@@ -156,10 +195,12 @@ export interface ResumenCompraDto {
   codigoCupon?: string | null;
 }
 
+// DTO recibido desde la API: representa PedidoCreado.
 export interface PedidoCreadoDto {
   pedidoId: number;
 }
 
+// DTO recibido desde la API: representa PedidoResumen.
 export interface PedidoResumenDto {
   id: number;
   fecha: string;
@@ -168,6 +209,7 @@ export interface PedidoResumenDto {
   clienteEmail: string;
 }
 
+// DTO recibido desde la API: representa ItemPedido.
 export interface ItemPedidoDto {
   productoId: number;
   nombreProducto: string;
@@ -176,6 +218,7 @@ export interface ItemPedidoDto {
   subtotal: number;
 }
 
+// DTO recibido desde la API: representa Pedido.
 export interface PedidoDto {
   id: number;
   fecha: string;
@@ -195,12 +238,14 @@ export interface PedidoDto {
   items: ItemPedidoDto[];
 }
 
+// Modelo enviado a la API: representa EnvioEditar.
 export interface EnvioEditarModel {
   numeroSeguimiento?: string | null;
   fechaEstimada: string;
 }
 
 // Reseñas
+// DTO recibido desde la API: representa Resena.
 export interface ResenaDto {
   usuario: string;
   calificacion: number;
@@ -208,6 +253,7 @@ export interface ResenaDto {
   fecha: string;
 }
 
+// DTO recibido desde la API: representa ResenasProducto.
 export interface ResenasProductoDto {
   promedio: number;
   cantidad: number;
@@ -215,12 +261,14 @@ export interface ResenasProductoDto {
   puedeResenar: boolean;
 }
 
+// Modelo enviado a la API: representa NuevaResena.
 export interface NuevaResenaModel {
   calificacion: number;
   comentario: string;
 }
 
 // Cupones
+// DTO recibido desde la API: representa UsoCupon.
 export interface UsoCuponDto {
   pedidoId: number;
   usuarioEmail: string;
@@ -228,6 +276,7 @@ export interface UsoCuponDto {
   liberado: boolean;
 }
 
+// DTO recibido desde la API: representa Cupon.
 export interface CuponDto {
   id: number;
   codigo: string;
@@ -241,6 +290,7 @@ export interface CuponDto {
   usos?: UsoCuponDto[];
 }
 
+// DTO recibido desde la API: representa CuponGuardar.
 export interface CuponGuardarDto {
   codigo: string;
   tipo: TipoDescuento;
@@ -252,12 +302,14 @@ export interface CuponGuardarDto {
 }
 
 // Movimientos & Estadísticas
+// Modelo enviado a la API: representa NuevoMovimiento.
 export interface NuevoMovimientoModel {
   tipo: TipoMovimiento;
   cantidad: number;
   motivo?: string | null;
 }
 
+// DTO recibido desde la API: representa Movimiento.
 export interface MovimientoDto {
   id: number;
   tipo: TipoMovimiento;
@@ -268,6 +320,7 @@ export interface MovimientoDto {
   pedidoId?: number | null;
 }
 
+// DTO recibido desde la API: representa Estadisticas.
 export interface EstadisticasDto {
   desde: string;
   hasta: string;

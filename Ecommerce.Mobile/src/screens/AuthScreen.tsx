@@ -1,3 +1,5 @@
+// Pantalla de inicio de sesión y registro.
+
 import React, { useState } from 'react';
 import {
   View,
@@ -10,25 +12,34 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 
+// Contrato de propiedades recibidas por el componente AuthScreen.
 interface AuthScreenProps {
   modoInicial?: 'login' | 'registro';
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Pantalla de autenticación: cambia entre inicio de sesión y registro.
 export const AuthScreen: React.FC<AuthScreenProps> = ({
   modoInicial = 'login',
   onNavigate,
 }) => {
   const { login, registro } = useAuth();
+  // Estado local: conserva esRegistro, setEsRegistro y permite actualizarlo con su setter.
   const [esRegistro, setEsRegistro] = useState<boolean>(modoInicial === 'registro');
 
   // Form states
+  // Estado local: conserva email, setEmail y permite actualizarlo con su setter.
   const [email, setEmail] = useState('');
+  // Estado local: conserva password, setPassword y permite actualizarlo con su setter.
   const [password, setPassword] = useState('');
+  // Estado local: conserva nombre, setNombre y permite actualizarlo con su setter.
   const [nombre, setNombre] = useState('');
+  // Estado local: conserva apellido, setApellido y permite actualizarlo con su setter.
   const [apellido, setApellido] = useState('');
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState(false);
 
+  // Valida el formulario y ejecuta inicio de sesión o registro.
   const handleSubmit = async () => {
     if (!email.trim() || !password.trim()) {
       Alert.alert('Atención', 'Por favor ingresá email y contraseña.');
@@ -36,6 +47,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
 
     setLoading(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       if (esRegistro) {
         if (!nombre.trim() || !apellido.trim()) {
@@ -56,6 +68,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.card}>
@@ -121,6 +134,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

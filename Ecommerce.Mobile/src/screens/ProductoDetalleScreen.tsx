@@ -1,3 +1,5 @@
+// Pantalla de detalle de producto, carrito y reseñas.
+
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -14,6 +16,7 @@ import { apiService, BASE_URL } from '../services/api.service';
 import { ProductoDto, ResenasProductoDto } from '../types/api.types';
 import { useAuth } from '../context/AuthContext';
 
+// Contrato de propiedades recibidas por el componente ProductoDetalleScreen.
 interface ProductoDetalleScreenProps {
   productoId: number;
   origen?: string;
@@ -21,6 +24,7 @@ interface ProductoDetalleScreenProps {
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Pantalla de detalle: muestra producto, reseñas y acciones de compra.
 export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
   productoId,
   origen,
@@ -28,16 +32,25 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
   onNavigate,
 }) => {
   const { usuario, esAdmin } = useAuth();
+  // Estado local: conserva producto, setProducto y permite actualizarlo con su setter.
   const [producto, setProducto] = useState<ProductoDto | null>(null);
+  // Estado local: conserva resenas, setResenas y permite actualizarlo con su setter.
   const [resenas, setResenas] = useState<ResenasProductoDto | null>(null);
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState<boolean>(true);
+  // Estado local: conserva error, setError y permite actualizarlo con su setter.
   const [error, setError] = useState<string | null>(null);
 
+  // Estado local: conserva cantidad, setCantidad y permite actualizarlo con su setter.
   const [cantidad, setCantidad] = useState<number>(1);
+  // Estado local: conserva calificacion, setCalificacion y permite actualizarlo con su setter.
   const [calificacion, setCalificacion] = useState<number>(5);
+  // Estado local: conserva comentario, setComentario y permite actualizarlo con su setter.
   const [comentario, setComentario] = useState<string>('');
+  // Estado local: conserva enviandoResena, setEnviandoResena y permite actualizarlo con su setter.
   const [enviandoResena, setEnviandoResena] = useState<boolean>(false);
 
+  // Regresa a la pantalla de origen conservando el contexto.
   const handleVolver = () => {
     if (origen === 'PedidoDetalle' && pedidoId) {
       onNavigate('PedidoDetalle', { pedidoId });
@@ -46,9 +59,11 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
     }
   };
 
+  // Carga desde la API los datos necesarios para la pantalla actual.
   const cargarDatos = async () => {
     setLoading(true);
     setError(null);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const [prod, res] = await Promise.all([
         apiService.obtenerProducto(productoId),
@@ -63,10 +78,12 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
     }
   };
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     cargarDatos();
   }, [productoId]);
 
+  // Agrega la cantidad elegida al carrito y muestra el resultado.
   const handleAgregarAlCarrito = async () => {
     if (!usuario) {
       Alert.alert('Atención', 'Debes iniciar sesión para agregar productos.', [
@@ -76,6 +93,7 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
       return;
     }
 
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.agregarAlCarrito(productoId, cantidad);
       Alert.alert('¡Éxito!', 'Producto agregado al carrito.', [
@@ -87,6 +105,7 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
     }
   };
 
+  // Envía una reseña nueva para el producto actual.
   const handleCrearResena = async () => {
     if (!comentario.trim()) {
       Alert.alert('Atención', 'Por favor ingresa un comentario.');
@@ -94,6 +113,7 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
     }
 
     setEnviandoResena(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.crearResenaProducto(productoId, {
         calificacion,
@@ -110,6 +130,7 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
   };
 
   if (loading) {
+    // Renderiza el estado de carga mientras se consulta el producto.
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#0d6efd" />
@@ -118,6 +139,7 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
   }
 
   if (error || !producto) {
+    // Renderiza el estado de error o producto inexistente.
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>{error || 'Producto no encontrado'}</Text>
@@ -130,6 +152,7 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
     );
   }
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <ScrollView style={styles.container}>
       <View style={styles.topActions}>
@@ -269,6 +292,7 @@ export const ProductoDetalleScreen: React.FC<ProductoDetalleScreenProps> = ({
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

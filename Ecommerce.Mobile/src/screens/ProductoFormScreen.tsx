@@ -1,3 +1,5 @@
+// Formulario administrativo para crear o editar productos.
+
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -17,41 +19,64 @@ import { apiService, BASE_URL } from '../services/api.service';
 import { CategoriaDto, ProductoGuardarDto } from '../types/api.types';
 import { StockProducto } from '../components/StockProducto';
 
+// Contrato de propiedades recibidas por el componente ProductoFormScreen.
 interface ProductoFormScreenProps {
   productoId?: number;
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Formulario de producto: permite crear, editar, fotografiar y desactivar.
 export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
   productoId,
   onNavigate,
 }) => {
+  // Indica si el formulario está editando un producto existente.
   const esEdicion = Boolean(productoId);
 
+  // Estado local: conserva sku, setSku y permite actualizarlo con su setter.
   const [sku, setSku] = useState('');
+  // Estado local: conserva nombre, setNombre y permite actualizarlo con su setter.
   const [nombre, setNombre] = useState('');
+  // Estado local: conserva descripcion, setDescripcion y permite actualizarlo con su setter.
   const [descripcion, setDescripcion] = useState('');
+  // Estado local: conserva precio, setPrecio y permite actualizarlo con su setter.
   const [precio, setPrecio] = useState('');
+  // Estado local: conserva categoriaId, setCategoriaId y permite actualizarlo con su setter.
   const [categoriaId, setCategoriaId] = useState<number>(0);
+  // Estado local: conserva stockInicial, setStockInicial y permite actualizarlo con su setter.
   const [stockInicial, setStockInicial] = useState('0');
+  // Estado local: conserva stockActual, setStockActual y permite actualizarlo con su setter.
   const [stockActual, setStockActual] = useState(0);
+  // Estado local: conserva activo, setActivo y permite actualizarlo con su setter.
   const [activo, setActivo] = useState(true);
 
+  // Estado local: conserva categorias, setCategorias y permite actualizarlo con su setter.
   const [categorias, setCategorias] = useState<CategoriaDto[]>([]);
+  // Estado local: conserva imagenUrlActual, setImagenUrlActual y permite actualizarlo con su setter.
   const [imagenUrlActual, setImagenUrlActual] = useState<string | null>(null);
+  // Estado local: conserva photoUri, setPhotoUri y permite actualizarlo con su setter.
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  // Estado local: conserva cameraVisible, setCameraVisible y permite actualizarlo con su setter.
   const [cameraVisible, setCameraVisible] = useState(false);
+  // Hook de Expo: informa si hay permiso de cámara y permite solicitarlo.
   const [permission, requestPermission] = useCameraPermissions();
+  // Referencia al CameraView: permite invocar takePictureAsync desde el botón de captura.
   const cameraRef = useRef<CameraView>(null);
 
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState(true);
+  // Estado local: conserva guardando, setGuardando y permite actualizarlo con su setter.
   const [guardando, setGuardando] = useState(false);
+  // Estado local: conserva error, setError y permite actualizarlo con su setter.
   const [error, setError] = useState<string | null>(null);
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
+    // Carga categorías y, en edición, los datos del producto actual.
     const cargar = async () => {
       setLoading(true);
       setError(null);
+      // Bloque protegido: intenta la operación y controla cualquier error.
       try {
         const cats = await apiService.listarCategorias();
         setCategorias(cats);
@@ -79,6 +104,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
     cargar();
   }, [productoId]);
 
+  // Solicita permiso de cámara si hace falta; si se concede, muestra el modal de captura.
   const handleAbrirCamara = async () => {
     if (!permission?.granted) {
       const result = await requestPermission();
@@ -93,6 +119,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
     setCameraVisible(true);
   };
 
+  // Toma una foto con calidad 0.65, guarda su URI temporal y cierra la cámara.
   const handleTomarFoto = async () => {
     const photo = await cameraRef.current?.takePictureAsync({ quality: 0.65 });
     if (photo) {
@@ -101,6 +128,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
     }
   };
 
+  // Valida campos, crea o edita el producto y gestiona la navegación.
   const handleGuardar = async () => {
     if (!sku.trim()) {
       Alert.alert('Validación', 'El SKU es obligatorio.');
@@ -131,6 +159,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
     };
 
     setGuardando(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       let targetId = productoId;
       if (esEdicion && productoId) {
@@ -141,6 +170,8 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
       }
 
       if (photoUri && targetId) {
+        // La foto capturada se sube a la API después de crear o editar el producto.
+        // Bloque protegido: intenta la operación y controla cualquier error.
         try {
           await apiService.subirImagenProductoAdmin(targetId, photoUri);
         } catch (imgErr: any) {
@@ -158,6 +189,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
     }
   };
 
+  // Solicita confirmación y desactiva el producto actual.
   const handleDesactivar = () => {
     if (!productoId) return;
     Alert.alert(
@@ -169,6 +201,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
           text: 'Dar de baja',
           style: 'destructive',
           onPress: async () => {
+            // Bloque protegido: intenta la operación y controla cualquier error.
             try {
               await apiService.desactivarProductoAdmin(productoId);
               Alert.alert('Listo', 'Producto dado de baja.', [
@@ -184,6 +217,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
   };
 
   if (loading) {
+    // Renderiza el estado de carga mientras se prepara el formulario.
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#0d6efd" />
@@ -192,6 +226,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
     );
   }
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <TouchableOpacity style={styles.backBtn} onPress={() => onNavigate('Admin')}>
@@ -320,6 +355,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
           <Text style={styles.helpText}>Este producto todavía no tiene foto.</Text>
         )}
 
+        // Al tocar este botón se solicita permiso y se abre el modal de cámara.
         <TouchableOpacity style={styles.btnCamara} onPress={handleAbrirCamara}>
           <Text style={styles.btnCamaraText}>
             📷 {photoUri || imagenUrlActual ? 'Tomar otra foto con la cámara' : 'Tomar foto con la cámara'}
@@ -359,9 +395,10 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
         />
       )}
 
-      {/* Modal de Cámara */}
+      {/* Modal de Cámara: muestra la vista trasera y controla captura/cancelación. */}
       <Modal visible={cameraVisible} animationType="slide">
         <View style={styles.cameraContainer}>
+          {/* facing="back" usa la cámara trasera; ref permite tomar la foto. */}
           <CameraView ref={cameraRef} style={styles.cameraView} facing="back" />
           <View style={styles.cameraControls}>
             <TouchableOpacity style={styles.btnCapture} onPress={handleTomarFoto}>
@@ -380,6 +417,7 @@ export const ProductoFormScreen: React.FC<ProductoFormScreenProps> = ({
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

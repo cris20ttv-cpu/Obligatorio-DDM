@@ -1,3 +1,5 @@
+// Componente administrativo para consultar y registrar movimientos de stock.
+
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -11,27 +13,38 @@ import {
 import { apiService } from '../services/api.service';
 import { MovimientoDto, TipoMovimiento } from '../types/api.types';
 
+// Contrato de propiedades recibidas por el componente StockProducto.
 interface StockProductoProps {
   productoId: number;
   onStockActualizado: (nuevoStock: number) => void;
 }
 
+// Componente de stock: consulta movimientos y registra nuevos ajustes.
 export const StockProducto: React.FC<StockProductoProps> = ({
   productoId,
   onStockActualizado,
 }) => {
+  // Estado local: conserva tipo, setTipo y permite actualizarlo con su setter.
   const [tipo, setTipo] = useState<TipoMovimiento>(TipoMovimiento.Ingreso);
+  // Estado local: conserva cantidad, setCantidad y permite actualizarlo con su setter.
   const [cantidad, setCantidad] = useState<string>('');
+  // Estado local: conserva motivo, setMotivo y permite actualizarlo con su setter.
   const [motivo, setMotivo] = useState<string>('');
 
+  // Estado local: conserva movimientos, setMovimientos y permite actualizarlo con su setter.
   const [movimientos, setMovimientos] = useState<MovimientoDto[]>([]);
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState<boolean>(true);
+  // Estado local: conserva guardando, setGuardando y permite actualizarlo con su setter.
   const [guardando, setGuardando] = useState<boolean>(false);
+  // Estado local: conserva error, setError y permite actualizarlo con su setter.
   const [error, setError] = useState<string | null>(null);
 
+  // Consulta el historial de movimientos del producto.
   const cargarMovimientos = async () => {
     setLoading(true);
     setError(null);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const data = await apiService.listarMovimientosStockAdmin(productoId);
       setMovimientos(data);
@@ -45,10 +58,12 @@ export const StockProducto: React.FC<StockProductoProps> = ({
     }
   };
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     cargarMovimientos();
   }, [productoId]);
 
+  // Valida cantidad y motivo, y registra el movimiento de stock.
   const handleRegistrar = async () => {
     const cantNum = parseInt(cantidad, 10);
     if (isNaN(cantNum) || cantNum === 0) {
@@ -72,6 +87,7 @@ export const StockProducto: React.FC<StockProductoProps> = ({
     }
 
     setGuardando(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.registrarMovimientoStockAdmin(productoId, {
         tipo,
@@ -90,6 +106,7 @@ export const StockProducto: React.FC<StockProductoProps> = ({
     }
   };
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <View style={styles.container}>
       <Text style={styles.titulo}>Movimientos de Stock</Text>
@@ -241,6 +258,7 @@ export const StockProducto: React.FC<StockProductoProps> = ({
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     marginTop: 25,

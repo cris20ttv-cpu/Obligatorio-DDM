@@ -1,3 +1,5 @@
+// Pantalla de detalle de pedido con acciones según rol y estado.
+
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -13,31 +15,42 @@ import { apiService } from '../services/api.service';
 import { PedidoDto, EstadoPedido, MetodoEnvio } from '../types/api.types';
 import { useAuth } from '../context/AuthContext';
 
+// Contrato de propiedades recibidas por el componente PedidoDetalleScreen.
 interface PedidoDetalleScreenProps {
   pedidoId: number;
   origen?: string;
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Pantalla de detalle: muestra datos del pedido y acciones disponibles.
 export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
   pedidoId,
   origen,
   onNavigate,
 }) => {
   const { esAdmin } = useAuth();
+  // Estado local: conserva pedido, setPedido y permite actualizarlo con su setter.
   const [pedido, setPedido] = useState<PedidoDto | null>(null);
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState<boolean>(true);
+  // Estado local: conserva error, setError y permite actualizarlo con su setter.
   const [error, setError] = useState<string | null>(null);
+  // Estado local: conserva cancelando, setCancelando y permite actualizarlo con su setter.
   const [cancelando, setCancelando] = useState<boolean>(false);
+  // Estado local: conserva guardandoAdmin, setGuardandoAdmin y permite actualizarlo con su setter.
   const [guardandoAdmin, setGuardandoAdmin] = useState<boolean>(false);
 
   // Campos de gestión del envío (Admin)
+  // Estado local: conserva numeroSeguimiento, setNumeroSeguimiento y permite actualizarlo con su setter.
   const [numeroSeguimiento, setNumeroSeguimiento] = useState<string>('');
+  // Estado local: conserva fechaEstimada, setFechaEstimada y permite actualizarlo con su setter.
   const [fechaEstimada, setFechaEstimada] = useState<string>('');
 
+  // Consulta el pedido por identificador y guarda su detalle.
   const cargarPedido = async () => {
     setLoading(true);
     setError(null);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const data = await apiService.obtenerPedido(pedidoId);
       setPedido(data);
@@ -50,11 +63,13 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
     }
   };
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     cargarPedido();
   }, [pedidoId]);
 
   // Próximo estado válido según reglas del backend
+  // Calcula el próximo estado permitido para el pedido.
   const siguienteEstado: EstadoPedido | null = pedido
     ? pedido.estado === EstadoPedido.Pendiente
       ? EstadoPedido.Pagado
@@ -65,6 +80,7 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
       : null
     : null;
 
+  // Avanza el pedido al siguiente estado permitido.
   const handleAvanzarEstado = async () => {
     if (siguienteEstado === null || !pedido) return;
 
@@ -77,6 +93,7 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
     }
 
     setGuardandoAdmin(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.cambiarEstadoPedidoAdmin(
         pedidoId,
@@ -92,6 +109,7 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
     }
   };
 
+  // Guarda el seguimiento y la fecha estimada del envío.
   const handleGuardarEnvio = async () => {
     if (!fechaEstimada.trim()) {
       Alert.alert('Validación', 'Ingresa la fecha estimada (formato AAAA-MM-DD).');
@@ -99,6 +117,7 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
     }
 
     setGuardandoAdmin(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.editarEnvioPedidoAdmin(pedidoId, {
         numeroSeguimiento: numeroSeguimiento.trim() || null,
@@ -113,6 +132,7 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
     }
   };
 
+  // Cancela el pedido si el estado actual lo permite.
   const handleCancelar = async () => {
     Alert.alert('Confirmar Cancelación', '¿Estás seguro de que querés cancelar este pedido?', [
       { text: 'No' },
@@ -121,6 +141,7 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
         style: 'destructive',
         onPress: async () => {
           setCancelando(true);
+          // Bloque protegido: intenta la operación y controla cualquier error.
           try {
             await apiService.cancelarPedido(pedidoId);
             Alert.alert('Éxito', 'El pedido ha sido cancelado.');
@@ -136,6 +157,7 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
   };
 
   if (loading) {
+    // Renderiza el estado de carga mientras se consulta el pedido.
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#0d6efd" />
@@ -143,11 +165,14 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
     );
   }
 
+  // Define la pantalla de regreso según el origen y el rol.
   const destinoVolver = origen || (esAdmin ? 'Admin' : 'MisPedidos');
+  // Define el texto del botón de regreso.
   const labelVolver =
     destinoVolver === 'Admin' ? 'Volver al panel de administración' : 'Volver a mis pedidos';
 
   if (error || !pedido) {
+    // Renderiza el estado de error o pedido inexistente.
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>{error || 'Pedido no encontrado'}</Text>
@@ -158,9 +183,11 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
     );
   }
 
+  // Determina si el pedido puede cancelarse según estado y rol.
   const sePuedeCancelar =
     pedido.estado === EstadoPedido.Pendiente || pedido.estado === EstadoPedido.Pagado;
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <ScrollView style={styles.container}>
       <TouchableOpacity
@@ -369,6 +396,7 @@ export const PedidoDetalleScreen: React.FC<PedidoDetalleScreenProps> = ({
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

@@ -1,3 +1,5 @@
+// Pantalla del carrito: muestra productos, cantidades y total.
+
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -11,18 +13,25 @@ import {
 import { apiService } from '../services/api.service';
 import { CarritoDto, CarritoItemDto } from '../types/api.types';
 
+// Contrato de propiedades recibidas por el componente CarritoScreen.
 interface CarritoScreenProps {
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Pantalla del carrito: sincroniza cantidades y permite continuar al checkout.
 export const CarritoScreen: React.FC<CarritoScreenProps> = ({ onNavigate }) => {
+  // Estado local: conserva carrito, setCarrito y permite actualizarlo con su setter.
   const [carrito, setCarrito] = useState<CarritoDto | null>(null);
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState<boolean>(true);
+  // Estado local: conserva error, setError y permite actualizarlo con su setter.
   const [error, setError] = useState<string | null>(null);
 
+  // Consulta el carrito actual y actualiza su contenido.
   const cargarCarrito = async () => {
     setLoading(true);
     setError(null);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const data = await apiService.obtenerCarrito();
       setCarrito(data);
@@ -33,15 +42,18 @@ export const CarritoScreen: React.FC<CarritoScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     cargarCarrito();
   }, []);
 
+  // Actualiza la cantidad de un producto y vuelve a cargar el carrito.
   const handleCambiarCantidad = async (productoId: number, nuevaCantidad: number) => {
     if (nuevaCantidad <= 0) {
       handleEliminarItem(productoId);
       return;
     }
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.actualizarCantidadCarrito(productoId, nuevaCantidad);
       cargarCarrito();
@@ -50,7 +62,9 @@ export const CarritoScreen: React.FC<CarritoScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Elimina un producto del carrito y refresca el total.
   const handleEliminarItem = async (productoId: number) => {
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.eliminarDelCarrito(productoId);
       cargarCarrito();
@@ -60,6 +74,7 @@ export const CarritoScreen: React.FC<CarritoScreenProps> = ({ onNavigate }) => {
   };
 
   if (loading) {
+    // Renderiza el estado de carga mientras se obtiene el carrito.
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#0d6efd" />
@@ -67,6 +82,7 @@ export const CarritoScreen: React.FC<CarritoScreenProps> = ({ onNavigate }) => {
     );
   }
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <View style={styles.container}>
       <Text style={styles.titulo}>Mi Carrito de Compras</Text>
@@ -141,6 +157,7 @@ export const CarritoScreen: React.FC<CarritoScreenProps> = ({ onNavigate }) => {
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

@@ -1,3 +1,5 @@
+// Pantalla de perfil, direcciones y ubicación GPS.
+
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -18,27 +20,41 @@ import {
   MAX_ACCURACY_METERS,
 } from '../services/locationService';
 
+// Contrato de propiedades recibidas por el componente PerfilScreen.
 interface PerfilScreenProps {
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Pantalla de perfil: administra datos personales, direcciones y GPS.
 export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
   const { logout } = useAuth();
+  // Estado local: conserva perfil, setPerfil y permite actualizarlo con su setter.
   const [perfil, setPerfil] = useState<PerfilDto>({ nombre: '', apellido: '', email: '' });
+  // Estado local: conserva direcciones, setDirecciones y permite actualizarlo con su setter.
   const [direcciones, setDirecciones] = useState<DireccionDto[]>([]);
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState<boolean>(true);
+  // Estado local: conserva guardandoPerfil, setGuardandoPerfil y permite actualizarlo con su setter.
   const [guardandoPerfil, setGuardandoPerfil] = useState<boolean>(false);
 
   // Form nueva direccion
+  // Estado local: conserva nuevaCalle, setNuevaCalle y permite actualizarlo con su setter.
   const [nuevaCalle, setNuevaCalle] = useState('');
+  // Estado local: conserva nuevoNumero, setNuevoNumero y permite actualizarlo con su setter.
   const [nuevoNumero, setNuevoNumero] = useState('');
+  // Estado local: conserva nuevaCiudad, setNuevaCiudad y permite actualizarlo con su setter.
   const [nuevaCiudad, setNuevaCiudad] = useState('');
+  // Estado local: conserva nuevoDepartamento, setNuevoDepartamento y permite actualizarlo con su setter.
   const [nuevoDepartamento, setNuevoDepartamento] = useState('');
+  // Estado local: conserva nuevoCP, setNuevoCP y permite actualizarlo con su setter.
   const [nuevoCP, setNuevoCP] = useState('');
+  // Estado local: conserva guardandoDir, setGuardandoDir y permite actualizarlo con su setter.
   const [guardandoDir, setGuardandoDir] = useState(false);
 
   // Estado para GPS / Geolocalización
+  // Estado local: conserva obteniendoGps, setObteniendoGps y permite actualizarlo con su setter.
   const [obteniendoGps, setObteniendoGps] = useState(false);
+  // Estado local: conserva ubicacionDetectada, setUbicacionDetectada y permite actualizarlo con su setter.
   const [ubicacionDetectada, setUbicacionDetectada] = useState<{
     latitude: number;
     longitude: number;
@@ -46,6 +62,7 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     direccionTexto: string;
   } | null>(null);
 
+  // Completa los campos de dirección con los datos obtenidos por GPS.
   const aplicarUbicacionGps = (res: any) => {
     const dir = res.direccion;
     if (dir) {
@@ -63,8 +80,10 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     });
   };
 
+  // Obtiene ubicación GPS y completa el formulario de dirección.
   const handleUsarUbicacionActual = async () => {
     setObteniendoGps(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const res = await obtenerUbicacionActual();
       if (!res.ok) {
@@ -107,8 +126,10 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Carga desde la API los datos necesarios para la pantalla actual.
   const cargarDatos = async () => {
     setLoading(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const [p, dirs] = await Promise.all([
         apiService.obtenerPerfil(),
@@ -123,10 +144,12 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     cargarDatos();
   }, []);
 
+  // Valida y guarda los datos personales del usuario.
   const handleGuardarPerfil = async () => {
     if (!perfil.nombre.trim() || !perfil.apellido.trim()) {
       Alert.alert('Atención', 'Nombre y apellido son obligatorios.');
@@ -134,6 +157,7 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     }
 
     setGuardandoPerfil(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.actualizarPerfil(perfil);
       Alert.alert('Éxito', 'Perfil actualizado correctamente.');
@@ -144,6 +168,7 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Valida y crea una nueva dirección para el usuario.
   const handleCrearDireccion = async () => {
     if (!nuevaCalle || !nuevoNumero || !nuevaCiudad || !nuevoDepartamento || !nuevoCP) {
       Alert.alert('Atención', 'Todos los campos de la dirección son obligatorios.');
@@ -151,6 +176,7 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     }
 
     setGuardandoDir(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.crearDireccion({
         calle: nuevaCalle,
@@ -173,7 +199,9 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Elimina una dirección seleccionada y actualiza la lista.
   const handleEliminarDireccion = async (id: number) => {
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       await apiService.eliminarDireccion(id);
       cargarDatos();
@@ -182,12 +210,14 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Cierra la sesión y vuelve al catálogo.
   const handleCerrarSesion = () => {
     logout();
     onNavigate('Catalogo');
   };
 
   if (loading) {
+    // Renderiza el estado de carga mientras se consulta el perfil.
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#0d6efd" />
@@ -195,6 +225,7 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
     );
   }
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <ScrollView style={styles.container}>
       <Text style={styles.titulo}>Mi Perfil</Text>
@@ -336,6 +367,7 @@ export const PerfilScreen: React.FC<PerfilScreenProps> = ({ onNavigate }) => {
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

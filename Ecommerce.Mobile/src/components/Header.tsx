@@ -1,16 +1,21 @@
+// Componente de cabecera con identidad del usuario y navegación principal.
+
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 
+// Contrato de propiedades recibidas por el componente Header.
 interface HeaderProps {
   titulo?: string;
   onNavigate: (pantalla: string, params?: any) => void;
   pantallaActual: string;
 }
 
+// Componente de cabecera: muestra navegación según sesión y rol.
 export const Header: React.FC<HeaderProps> = ({ titulo = 'Tienda DDA', onNavigate, pantallaActual }) => {
   const { usuario, esAdmin } = useAuth();
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
@@ -86,6 +91,7 @@ export const Header: React.FC<HeaderProps> = ({ titulo = 'Tienda DDA', onNavigat
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#212529',

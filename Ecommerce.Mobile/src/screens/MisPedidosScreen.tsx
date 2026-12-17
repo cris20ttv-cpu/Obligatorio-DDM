@@ -1,3 +1,5 @@
+// Pantalla que muestra el historial de pedidos del usuario.
+
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -10,18 +12,25 @@ import {
 import { apiService } from '../services/api.service';
 import { PedidoResumenDto, EstadoPedido } from '../types/api.types';
 
+// Contrato de propiedades recibidas por el componente MisPedidosScreen.
 interface MisPedidosScreenProps {
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Pantalla de historial: consulta y presenta los pedidos del usuario.
 export const MisPedidosScreen: React.FC<MisPedidosScreenProps> = ({ onNavigate }) => {
+  // Estado local: conserva pedidos, setPedidos y permite actualizarlo con su setter.
   const [pedidos, setPedidos] = useState<PedidoResumenDto[]>([]);
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState<boolean>(true);
+  // Estado local: conserva error, setError y permite actualizarlo con su setter.
   const [error, setError] = useState<string | null>(null);
 
+  // Consulta los pedidos del usuario y guarda la respuesta.
   const cargarPedidos = async () => {
     setLoading(true);
     setError(null);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const data = await apiService.misPedidos();
       setPedidos(data.items);
@@ -32,10 +41,12 @@ export const MisPedidosScreen: React.FC<MisPedidosScreenProps> = ({ onNavigate }
     }
   };
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     cargarPedidos();
   }, []);
 
+  // Devuelve el estilo visual correspondiente al estado del pedido.
   const getEstadoBadgeStyle = (estado: EstadoPedido) => {
     switch (estado) {
       case EstadoPedido.Pendiente:
@@ -54,6 +65,7 @@ export const MisPedidosScreen: React.FC<MisPedidosScreenProps> = ({ onNavigate }
   };
 
   if (loading) {
+    // Renderiza el estado de carga mientras se consultan los pedidos.
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#0d6efd" />
@@ -61,6 +73,7 @@ export const MisPedidosScreen: React.FC<MisPedidosScreenProps> = ({ onNavigate }
     );
   }
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <View style={styles.container}>
       <Text style={styles.titulo}>Mis Pedidos</Text>
@@ -103,6 +116,7 @@ export const MisPedidosScreen: React.FC<MisPedidosScreenProps> = ({ onNavigate }
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

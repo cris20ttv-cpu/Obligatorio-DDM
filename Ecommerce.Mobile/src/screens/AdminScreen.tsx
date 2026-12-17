@@ -1,3 +1,5 @@
+// Pantalla administrativa con estadísticas, categorías, cupones y pedidos.
+
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -22,47 +24,77 @@ import {
   CuponGuardarDto,
 } from '../types/api.types';
 
+// Contrato de propiedades recibidas por el componente AdminScreen.
 interface AdminScreenProps {
   onNavigate: (pantalla: string, params?: any) => void;
 }
 
+// Pantalla administrativa: reúne datos y acciones de gestión.
 export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
+  // Estado local: conserva tab, setTab y permite actualizarlo con su setter.
   const [tab, setTab] = useState<'estadisticas' | 'productos' | 'pedidos' | 'categorias' | 'cupones'>('estadisticas');
+  // Estado local: conserva estadisticas, setEstadisticas y permite actualizarlo con su setter.
   const [estadisticas, setEstadisticas] = useState<EstadisticasDto | null>(null);
+  // Estado local: conserva productosAdmin, setProductosAdmin y permite actualizarlo con su setter.
   const [productosAdmin, setProductosAdmin] = useState<ProductoDto[]>([]);
+  // Estado local: conserva filtroEstado, setFiltroEstado y permite actualizarlo con su setter.
   const [filtroEstado, setFiltroEstado] = useState<EstadoPedido | undefined>(undefined);
+  // Estado local: conserva pedidosAdmin, setPedidosAdmin y permite actualizarlo con su setter.
   const [pedidosAdmin, setPedidosAdmin] = useState<PedidoResumenDto[]>([]);
+  // Estado local: conserva cupones, setCupones y permite actualizarlo con su setter.
   const [cupones, setCupones] = useState<CuponDto[]>([]);
+  // Estado local: conserva categorias, setCategorias y permite actualizarlo con su setter.
   const [categorias, setCategorias] = useState<CategoriaDto[]>([]);
+  // Estado local: conserva loading, setLoading y permite actualizarlo con su setter.
   const [loading, setLoading] = useState<boolean>(true);
 
   // Estados para CRUD de Categorías
+  // Estado local: conserva catNombre, setCatNombre y permite actualizarlo con su setter.
   const [catNombre, setCatNombre] = useState('');
+  // Estado local: conserva catEditandoId, setCatEditandoId y permite actualizarlo con su setter.
   const [catEditandoId, setCatEditandoId] = useState<number | null>(null);
+  // Estado local: conserva guardandoCat, setGuardandoCat y permite actualizarlo con su setter.
   const [guardandoCat, setGuardandoCat] = useState(false);
 
   // Estados para CRUD de Cupones
+  // Estado local: conserva modalCuponVisible, setModalCuponVisible y permite actualizarlo con su setter.
   const [modalCuponVisible, setModalCuponVisible] = useState(false);
+  // Estado local: conserva cuponEditandoId, setCuponEditandoId y permite actualizarlo con su setter.
   const [cuponEditandoId, setCuponEditandoId] = useState<number | null>(null);
+  // Estado local: conserva cupCodigo, setCupCodigo y permite actualizarlo con su setter.
   const [cupCodigo, setCupCodigo] = useState('');
+  // Estado local: conserva cupTipo, setCupTipo y permite actualizarlo con su setter.
   const [cupTipo, setCupTipo] = useState<TipoDescuento>(TipoDescuento.Porcentaje);
+  // Estado local: conserva cupValor, setCupValor y permite actualizarlo con su setter.
   const [cupValor, setCupValor] = useState('');
+  // Estado local: conserva cupMontoMinimo, setCupMontoMinimo y permite actualizarlo con su setter.
   const [cupMontoMinimo, setCupMontoMinimo] = useState('0');
+  // Estado local: conserva cupUsosMaximos, setCupUsosMaximos y permite actualizarlo con su setter.
   const [cupUsosMaximos, setCupUsosMaximos] = useState('1');
+  // Estado local: conserva cupFechaVencimiento, setCupFechaVencimiento y permite actualizarlo con su setter.
   const [cupFechaVencimiento, setCupFechaVencimiento] = useState('');
+  // Estado local: conserva cupActivo, setCupActivo y permite actualizarlo con su setter.
   const [cupActivo, setCupActivo] = useState(true);
+  // Estado local: conserva guardandoCupon, setGuardandoCupon y permite actualizarlo con su setter.
   const [guardandoCupon, setGuardandoCupon] = useState(false);
 
   // Modal para ver usos de cupón
+  // Estado local: conserva modalUsosVisible, setModalUsosVisible y permite actualizarlo con su setter.
   const [modalUsosVisible, setModalUsosVisible] = useState(false);
+  // Estado local: conserva cuponDetalleUsos, setCuponDetalleUsos y permite actualizarlo con su setter.
   const [cuponDetalleUsos, setCuponDetalleUsos] = useState<CuponDto | null>(null);
+  // Estado local: conserva cargandoUsos, setCargandoUsos y permite actualizarlo con su setter.
   const [cargandoUsos, setCargandoUsos] = useState(false);
 
   // Estados para Filtro de Estadísticas
+  // Estado local: conserva filtroDesde, setFiltroDesde y permite actualizarlo con su setter.
   const [filtroDesde, setFiltroDesde] = useState('');
+  // Estado local: conserva filtroHasta, setFiltroHasta y permite actualizarlo con su setter.
   const [filtroHasta, setFiltroHasta] = useState('');
+  // Estado local: conserva cargandoEstadisticas, setCargandoEstadisticas y permite actualizarlo con su setter.
   const [cargandoEstadisticas, setCargandoEstadisticas] = useState(false);
 
+  // Convierte una fecha escrita por el usuario a formato ISO aceptado por la API.
   const normalizarFecha = (str: string): string | undefined => {
     const s = str.trim();
     if (!s) return undefined;
@@ -74,6 +106,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     return s;
   };
 
+  // Convierte una fecha ISO a formato legible para la interfaz.
   const formatearFechaDisplay = (fechaIso: string): string => {
     if (!fechaIso) return '';
     const limpia = fechaIso.substring(0, 10);
@@ -84,12 +117,15 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     return limpia;
   };
 
+  // Formatea un número como precio en pesos uruguayos.
   const formatearPrecioUY = (val: number): string => {
     return `$ ${val.toLocaleString('es-UY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
+  // Carga desde la API los datos necesarios para la pantalla actual.
   const cargarDatos = async () => {
     setLoading(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       if (tab === 'estadisticas') {
         const d = normalizarFecha(filtroDesde);
@@ -122,8 +158,10 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Aplica las fechas seleccionadas y consulta nuevas estadísticas.
   const handleFiltrarEstadisticas = async () => {
     setCargandoEstadisticas(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const d = normalizarFecha(filtroDesde);
       const h = normalizarFecha(filtroHasta);
@@ -138,11 +176,14 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Construye el gráfico de barras a partir de los datos recibidos.
   const renderGraficoBarras = (datos: { etiqueta: string; valor: number }[]) => {
     if (!datos || datos.length === 0) {
       return <Text style={styles.emptySubText}>Sin datos en el período.</Text>;
     }
     const maximo = Math.max(...datos.map((d) => d.valor), 1);
+    // Construye el contenido visual del gráfico.
+    // Construye el contenido visual del gráfico.
     return (
       <View style={styles.chartList}>
         {datos.map((d, index) => {
@@ -164,6 +205,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
   };
 
   // Funciones para Categorías
+  // Valida y guarda una categoría nueva o existente.
   const handleGuardarCategoria = async () => {
     if (!catNombre.trim()) {
       Alert.alert('Validación', 'El nombre de la categoría es obligatorio.');
@@ -171,6 +213,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     }
 
     setGuardandoCat(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       if (catEditandoId === null) {
         await apiService.crearCategoriaAdmin({ nombre: catNombre.trim() });
@@ -189,6 +232,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Solicita confirmación y elimina la categoría seleccionada.
   const handleEliminarCategoria = (cat: CategoriaDto) => {
     Alert.alert(
       'Confirmar eliminación',
@@ -199,6 +243,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
           text: 'Eliminar',
           style: 'destructive',
           onPress: async () => {
+            // Bloque protegido: intenta la operación y controla cualquier error.
             try {
               await apiService.eliminarCategoriaAdmin(cat.id);
               Alert.alert('Éxito', 'Categoría eliminada.');
@@ -213,6 +258,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
   };
 
   // Funciones para Cupones
+  // Prepara el formulario vacío para crear un cupón.
   const handleAbrirModalCuponNuevo = () => {
     setCuponEditandoId(null);
     setCupCodigo('');
@@ -227,6 +273,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     setModalCuponVisible(true);
   };
 
+  // Carga los datos del cupón seleccionado en el formulario.
   const handleAbrirModalCuponEditar = (cup: CuponDto) => {
     setCuponEditandoId(cup.id);
     setCupCodigo(cup.codigo);
@@ -239,6 +286,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     setModalCuponVisible(true);
   };
 
+  // Valida los campos y crea o actualiza el cupón.
   const handleGuardarCupon = async () => {
     if (!cupCodigo.trim()) {
       Alert.alert('Validación', 'El código del cupón es obligatorio.');
@@ -275,6 +323,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     };
 
     setGuardandoCupon(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       if (cuponEditandoId === null) {
         await apiService.crearCuponAdmin(payload);
@@ -292,6 +341,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Solicita confirmación y elimina el cupón seleccionado.
   const handleEliminarCupon = (cup: CuponDto) => {
     Alert.alert(
       'Confirmar eliminación',
@@ -302,6 +352,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
           text: 'Eliminar',
           style: 'destructive',
           onPress: async () => {
+            // Bloque protegido: intenta la operación y controla cualquier error.
             try {
               await apiService.eliminarCuponAdmin(cup.id);
               Alert.alert('Éxito', 'Cupón eliminado.');
@@ -315,9 +366,11 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     );
   };
 
+  // Consulta y muestra el historial de usos del cupón.
   const handleVerUsosCupon = async (cupId: number) => {
     setCargandoUsos(true);
     setModalUsosVisible(true);
+    // Bloque protegido: intenta la operación y controla cualquier error.
     try {
       const data = await apiService.obtenerCuponAdmin(cupId);
       setCuponDetalleUsos(data);
@@ -329,10 +382,12 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
     }
   };
 
+  // Efecto de React: ejecuta la lógica indicada al montar o cuando cambian las dependencias.
   useEffect(() => {
     cargarDatos();
   }, [tab, filtroEstado]);
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <ScrollView style={styles.container}>
       <Text style={styles.titulo}>Panel de Administración</Text>
@@ -940,6 +995,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onNavigate }) => {
   );
 };
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,

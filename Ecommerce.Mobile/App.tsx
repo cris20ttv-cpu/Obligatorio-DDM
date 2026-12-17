@@ -1,3 +1,5 @@
+// Componente raíz: mantiene la navegación interna y selecciona la pantalla visible.
+
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -15,15 +17,20 @@ import { AuthScreen } from './src/screens/AuthScreen';
 import { AdminScreen } from './src/screens/AdminScreen';
 import { ProductoFormScreen } from './src/screens/ProductoFormScreen';
 
+// Componente raíz: administra la pantalla actual y los parámetros de navegación.
 export default function App() {
+  // Estado local: conserva pantallaActual, setPantallaActual y permite actualizarlo con su setter.
   const [pantallaActual, setPantallaActual] = useState<string>('Catalogo');
+  // Estado local: conserva params, setParams y permite actualizarlo con su setter.
   const [params, setParams] = useState<any>({});
 
+  // Actualiza la pantalla visible y reemplaza los parámetros asociados.
   const handleNavigate = (pantalla: string, nuevosParams?: any) => {
     setPantallaActual(pantalla);
     setParams(nuevosParams || {});
   };
 
+  // Selecciona y construye el componente correspondiente a la pantalla actual.
   const renderPantalla = () => {
     switch (pantallaActual) {
       case 'Catalogo':
@@ -71,6 +78,7 @@ export default function App() {
     }
   };
 
+  // Construye el JSX visible que devuelve este componente.
   return (
     <AuthProvider>
       <View style={styles.container}>
@@ -82,6 +90,7 @@ export default function App() {
   );
 }
 
+// Estilos visuales del componente creados con StyleSheet.
 const styles = StyleSheet.create({
   container: {
     flex: 1,
